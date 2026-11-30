@@ -122,7 +122,7 @@ def build_master(src_path: str, out_path: str, limits: dict, is_italic: bool = F
     from fontTools.varLib.instancer import instantiateVariableFont
 
     tt = TTFont(src_path, recalcBBoxes=False)
-    inst = instantiateVariableFont(tt, limits, inplace=True, overlap=None)
+    inst = instantiateVariableFont(tt, limits, inplace=True)
     if is_italic:
         set_italic_bits(inst, True)
     if misans_avar:
