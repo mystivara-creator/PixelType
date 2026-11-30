@@ -25,7 +25,7 @@ jobs:
           MOD_CODE=$(awk -F= '$1=="versionCode"{print $2}' module.prop)
           UPD_VER=$(jq -r '.version' update.json)
           UPD_CODE=$(jq -r '.versionCode' update.json)
-          CPP_VER=$(grep -oE 'kVersion = "[^"]+"' native/pixeltype-watchd.cpp | cut -d'"' -f2)
+          CPP_VER=$(grep -oE 'pixeltype-watchd [0-9]+\.[0-9]+\.[0-9]+' native/pixeltype-watchd.cpp | awk '{print $2}')
           echo "module.prop=$MOD_VER ($MOD_CODE) | update.json=$UPD_VER ($UPD_CODE) | watchd=v$CPP_VER"
           test "$MOD_VER" = "$UPD_VER"
           test "$MOD_CODE" = "$UPD_CODE"
