@@ -1,7 +1,7 @@
 id=pixeltype
-name=PixelType — Google Sans Flex Engine
+name=PixelType
 version=v1.0.0
 versionCode=100
-author=VaraProjects
+author=Mystivara Project
 description=System-wide Google Sans Flex (Pixel Android 16 Material 3 Expressive) dual-optical typography engine with native ROND/opsz control, zero pill-stretch metrics, epoll GMS sync, and optional Zygisk FreeType Retina rasterizer.
 updateJson=https://raw.githubusercontent.com/mystivara-creator/PixelType/main/update.json
