@@ -105,6 +105,8 @@ def apply_misans_avar(tt) -> None:
     if "avar" not in tt:
         tt["avar"] = newTable("avar")
         tt["avar"].segments = {}
+    for axis in tt["fvar"].axes:
+        tt["avar"].segments.setdefault(axis.axisTag, {-1.0: -1.0, 0.0: 0.0, 1.0: 1.0})
     tt["avar"].segments["wght"] = clean
 
 
