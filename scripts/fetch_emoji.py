@@ -9,7 +9,7 @@ import sys
 import urllib.request
 
 NOTO_EMOJI_URL = (
-    "https://raw.githubusercontent.com/googlefonts/noto-emoji/main/fonts/NotoColorEmoji.ttf"
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf"
 )
 
 
