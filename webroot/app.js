@@ -599,7 +599,7 @@
     if (!emojiAvailable) {
       document.getElementById("emoji-title").textContent = "iOS 26.4 Color Emoji (Lite)";
       document.getElementById("emoji-desc").textContent =
-        "Flash PixelType-Full.zip to enable Apple iOS 26.4 Emoji.";
+        "Flash PixelType-Full.zip to enable Pixel Noto Color Emoji.";
     }
 
     appliedPreserveMisans = (cf.applied_preserve_misans || st.preserve_misans || "0") === "1";
@@ -633,7 +633,7 @@
       if (!proAvailable) {
         document.getElementById("pro-engine-tag").textContent = "Pro Only";
         document.getElementById("pro-engine-desc").textContent =
-          "Flash PixelType-Pro.zip (Zygisk ARM64) to enable FreeType Retina Retina stem darkening.";
+          "Flash PixelType-Pro.zip (Zygisk ARM64) to enable FreeType Retina stem darkening.";
       } else {
         document.getElementById("pro-engine-tag").textContent = "Active";
       }
@@ -1027,7 +1027,7 @@
             showToast("Failed to save Pro engine setting", true);
             return;
           }
-          showToast(next ? "FreeType Retina Retina ON · Restart apps to apply" : "FreeType Retina Retina OFF · Restart apps to apply");
+          showToast(next ? "FreeType Retina ON · Restart apps to apply" : "FreeType Retina OFF · Restart apps to apply");
         } finally {
           proToggle.disabled = false;
         }
