@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>PixelType</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Frosted Android 16 M3 Liquid Glass Sticky Header -->
+  <header class="ios-nav glass-surface">
+    <div class="ios-nav-inner">
+      <div class="ios-nav-titles">
+        <span class="ios-eyebrow">Mystivara · HyperOS</span>
+        <h1 id="nav-title">PixelType</h1>
+      </div>
+      <span id="status-badge" class="status-pill badge-muted">Checking…</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Reboot Required Floating Notice (only for XML / system slot changes — never GMS toggle) -->
+    <div id="reboot-banner" class="reboot-bar glass-surface hidden" role="status">
+      <div class="reboot-dot"></div>
+      <div class="reboot-copy">
+        <strong>Reboot Required</strong>
+        <span>System font XML or emoji slot updated. Reboot to apply.</span>
+      </div>
+    </div>
+
+    <!-- Theme Font / Conflicting Font Module Warning (auto-hidden when clean) -->
+    <div id="conflict-banner" class="reboot-bar glass-surface hidden" role="alert">
+      <div class="reboot-dot"></div>
+      <div class="reboot-copy">
+        <strong id="conflict-title">Font Override Detected</strong>
+        <span id="conflict-desc"></span>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: TYPOGRAPHY ==================== -->
+    <section class="tab-panel active" id="tab-typography" data-tab="typography" role="tabpanel">
+      <!-- Live System Specimen -->
+      <div class="ios-group specimen-card">
+        <div class="specimen-top">
+          <span class="specimen-kicker">LIVE SYSTEM SPECIMEN</span>
+          <span class="specimen-chip">FreeType Retina Parity</span>
+        </div>
+        <div class="specimen-clock" id="specimen-clock">09:41</div>
+        <div class="specimen-header" id="specimen-header">Display &amp; Typography</div>
+        <div class="specimen-subhead" id="specimen-subhead">Dynamic Optical Master · Display vs Text</div>
+        <p class="specimen-body" id="specimen-body">
+          Headers &amp; clocks adapt live via <strong>2D FreeType Retina FeatureVariations</strong>
+          (Display Thin −14 · Title −26 · Bold −20 · Heavy −14 UPM) while paragraphs &amp; chats
+          breathe with <em>Google Sans Flex Text</em> (−48 → −36 → −26 → −16 UPM) and graduated <code>opsz 17→28</code>.
+        </p>
+        <div class="specimen-emoji">&#xF8FF; ✨ 🔥 🥹 🫶🏻 🎧 🇮🇩</div>
+        <div class="specimen-meta">
+          <span id="specimen-meta-curve">Body 400 · Medium 485 · Header 550 · Bold 650</span>
+          <span>2D opsz×wght (−48→−36→−26→−14)</span>
+        </div>
+      </div>
+
+      <!-- Quick Presets -->
+      <div class="ios-section-header">Quick Presets</div>
+      <div class="preset-strip" id="preset-group" role="group" aria-label="Quick Typography Presets">
+        <button class="preset-pill interactive-glow selected" data-preset="apple_ref" data-bias="0" data-contrast="pixel_native" aria-pressed="true" type="button">
+          <span class="preset-name">Apple Reference</span>
+          <span class="preset-sub">Bias 0 · Native</span>
+        </button>
+        <button class="preset-pill interactive-glow" data-preset="crisp_light" data-bias="-20" data-contrast="soft" aria-pressed="false" type="button">
+          <span class="preset-name">Crisp Light</span>
+          <span class="preset-sub">Bias −20 · Soft</span>
+        </button>
+        <button class="preset-pill interactive-glow" data-preset="bold_punchy" data-bias="30" data-contrast="pixel_native" aria-pressed="false" type="button">
+          <span class="preset-name">Bold Punchy</span>
+          <span class="preset-sub">Bias +30 · Native</span>
+        </button>
+      </div>
+
+      <!-- Dynamic Weight Curve -->
+      <div class="ios-section-header">Dynamic Weight Curve</div>
+      <div class="ios-group">
+        <div class="ios-row-block">
+          <div class="row-head">
+            <div>
+              <div class="row-title">Weight Bias</div>
+              <div class="row-sub">Tapered perceptual shift across body &amp; UI labels</div>
+            </div>
+            <div class="row-right-inline">
+              <span id="bias-value" class="value-chip">0 · Standard</span>
+              <button id="bias-reset" class="text-btn hidden" type="button">Reset</button>
+            </div>
+          </div>
+          <div class="range-wrap">
+            <span class="range-edge">Light</span>
+            <input type="range" id="weight-bias-slider" min="-60" max="80" step="5" value="0" aria-label="Weight Bias" />
+            <span class="range-edge">Bold</span>
+          </div>
+        </div>
+
+        <div class="ios-sep"></div>
+
+        <div class="ios-row-block">
+          <div class="row-title">Header Contrast</div>
+          <div class="row-sub" style="margin-bottom:10px">Visual separation between body (400) &amp; section titles (600–800)</div>
+          <div class="ios-segmented" id="contrast-group" role="radiogroup" aria-label="Header Contrast">
+            <button class="seg-btn interactive-glow" data-contrast="soft" role="radio" aria-checked="false" type="button">Soft</button>
+            <button class="seg-btn interactive-glow" data-contrast="balanced" role="radio" aria-checked="false" type="button">Balanced</button>
+            <button class="seg-btn interactive-glow selected" data-contrast="pixel_native" role="radio" aria-checked="true" type="button">Pixel Native</button>
+          </div>
+        </div>
+      </div>
+      <div class="ios-section-footer">
+        Applies in HyperOS <strong>Default</strong> font mode. HyperOS <strong>MiSans</strong> mode uses the native system Font Weight slider with 1:1 Apple <code>avar</code> parity.
+      </div>
+
+      <!-- Optical Width Profile -->
+      <div class="ios-section-header">Optical Width Profile</div>
+      <div class="ios-group" id="profile-list" role="radiogroup" aria-label="Optical Width Profile">
+        <button class="ios-check-row interactive-glow" data-profile="pixel_expressive" role="radio" aria-checked="true" type="button">
+          <div class="row-copy">
+            <div class="row-title-line">
+              <span class="row-title">Pixel Expressive (M3)</span>
+              <span class="mini-tag">Recommended</span>
+            </div>
+            <div class="row-sub">100% authentic iPhone width (wdth 100.0) + Apple HIG −48 UPM FreeType Retina tracking.</div>
+          </div>
+          <span class="ios-checkmark" aria-hidden="true">✓</span>
+        </button>
+
+        <div class="ios-sep"></div>
+
+        <button class="ios-check-row interactive-glow" data-profile="pixel_classic" role="radio" aria-checked="false" type="button">
+          <div class="row-copy">
+            <div class="row-title-line">
+              <span class="row-title">Pixel Classic</span>
+            </div>
+            <div class="row-sub">Slightly condensed Google Sans Flex shapes (wdth 96.5 / 97.0) for extra narrow HyperOS layouts.</div>
+          </div>
+          <span class="ios-checkmark" aria-hidden="true">✓</span>
+        </button>
+
+        <div class="ios-sep"></div>
+
+        <button class="ios-check-row interactive-glow" data-profile="pixel_rounded" role="radio" aria-checked="false" type="button">
+          <div class="row-copy">
+            <div class="row-title-line">
+              <span class="row-title">Pixel Rounded</span>
+            </div>
+            <div class="row-sub">Tighter optical width (wdth 91.5 / 92.0) for dense chats, Status Bar, and Control Center.</div>
+          </div>
+          <span class="ios-checkmark" aria-hidden="true">✓</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ECOSYSTEM ==================== -->
+    <section class="tab-panel" id="tab-ecosystem" data-tab="ecosystem" role="tabpanel">
+      <div class="ios-section-header">Instant Live-Apply (No Reboot)</div>
+      <div class="ios-group">
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title-line">
+              <span class="row-title">Universal GMS App Fonts</span>
+              <span class="mini-tag mini-tag-green">Live</span>
+            </div>
+            <div class="row-sub">Non-destructive Google Sans Flex + Flex + Semi-Display Bold bind for Play Store, Gmail, Maps, Photos &amp; Gboard. Excludes Google Sans Code.</div>
+          </div>
+          <label class="ios-switch" aria-label="Toggle Universal GMS App Fonts">
+            <input type="checkbox" id="gms-fonts-toggle" checked />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <div class="ios-sep"></div>
+
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title">Instant GMS Cache Sync</div>
+            <div class="row-sub" id="sync-gms-desc">Event-driven epoll + inotify (0% idle CPU). Dispatches SIGUSR1 (&lt; 5 ms) for live mount / umount2.</div>
+          </div>
+          <button id="sync-gms-btn" class="ios-pill-btn interactive-glow" type="button">Sync Now</button>
+        </div>
+
+        <div class="ios-sep"></div>
+
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title">Refresh App Caches</div>
+            <div class="row-sub" id="refresh-cache-desc">Clears Gboard cache only (keeps data &amp; dictionary), restarts Gboard &amp; Play Store, and re-syncs GMS.</div>
+          </div>
+          <button id="refresh-cache-btn" class="ios-pill-btn ios-pill-secondary interactive-glow" type="button">Refresh</button>
+        </div>
+      </div>
+      <div class="ios-section-footer">
+        Toggling Universal GMS App Fonts automatically signals <code>pixeltype-watchd</code> via <code>SIGUSR1</code> — takes effect immediately with 0 reboot.
+      </div>
+
+      <div class="ios-section-header">HyperOS Slot Controls (Reboot Required)</div>
+      <div class="ios-group">
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title">Preserve Stock MiSans</div>
+            <div class="row-sub">Keep original Xiaomi MiSans untouched. Use <strong>Default</strong> for iOS Google Sans Flex and <strong>MiSans</strong> for stock Xiaomi font.</div>
+          </div>
+          <label class="ios-switch" aria-label="Toggle Preserve Stock MiSans">
+            <input type="checkbox" id="preserve-misans-toggle" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <div class="ios-sep"></div>
+
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title" id="true-italic-title">True Slanted Italic (HyperOS 3+)</div>
+            <div class="row-sub" id="true-italic-desc">Enables native Google Sans Flex Italic on ROMs without stock italic slots. Keep OFF if KSU-umounted banking apps crash on italic text.</div>
+          </div>
+          <label class="ios-switch" aria-label="Toggle True Slanted Italic">
+            <input type="checkbox" id="true-italic-toggle" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <div class="ios-sep"></div>
+
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title-line">
+              <span class="row-title" id="pro-engine-title">FreeType Retina Retina Rasterizer</span>
+              <span class="mini-tag" id="pro-engine-tag">Pro</span>
+            </div>
+            <div class="row-sub" id="pro-engine-desc">Zygisk C++20 FreeType stem darkening &amp; light-target hook for authentic iPhone Retina ink density (skips system_server &amp; banking apps).</div>
+          </div>
+          <label class="ios-switch" aria-label="Toggle FreeType Retina Retina Rasterizer">
+            <input type="checkbox" id="pro-engine-toggle" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="ios-section-header">System Emoji &amp; Diagnostics</div>
+      <div class="ios-group">
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title" id="emoji-title">iOS 26.4 Color Emoji</div>
+            <div class="row-sub" id="emoji-desc">GMS &amp; EmojiCompat aware CBDT/CBLC emoji with KernelSU-umount safety.</div>
+          </div>
+          <label class="ios-switch" aria-label="Toggle Pixel Noto Color Emoji">
+            <input type="checkbox" id="emoji-toggle" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <div class="ios-sep"></div>
+
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title">One-Tap Diagnostic Bundle</div>
+            <div class="row-sub" id="diag-desc">Read-only report saved to /sdcard/Download/pixeltype-diag.txt or copy a quick summary for Telegram.</div>
+          </div>
+          <div class="row-right-inline">
+            <button id="copy-diag-btn" class="ios-pill-btn ios-pill-secondary interactive-glow" type="button">Copy</button>
+            <button id="export-diag-btn" class="ios-pill-btn ios-pill-secondary interactive-glow" type="button">Export</button>
+          </div>
+        </div>
+      </div>
+      <div class="ios-section-footer">
+        In KernelSU / KernelSU-Next, keep global <strong>Umount modules OFF</strong> for daily apps and enable <strong>Custom → Umount modules ON</strong> only for banking apps.
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ENGINE ==================== -->
+    <section class="tab-panel" id="tab-engine" data-tab="engine" role="tabpanel">
+      <div class="ios-section-header-row">
+        <span class="ios-section-header" style="margin:0">Live Engine Telemetry</span>
+        <span id="daemon-pill" class="mini-tag mini-tag-green">Checking…</span>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-tile ios-group">
+          <div class="metric-label">Private RAM</div>
+          <div class="metric-value" id="tm-rss">—</div>
+          <div class="metric-sub" id="tm-pid">PID —</div>
+        </div>
+        <div class="metric-tile ios-group">
+          <div class="metric-label">Watch Health</div>
+          <div class="metric-value" id="tm-health">—</div>
+          <div class="metric-sub" id="tm-recoveries">0 recoveries</div>
+        </div>
+        <div class="metric-tile ios-group">
+          <div class="metric-label">GMS Mounts</div>
+          <div class="metric-value" id="tm-mounts">—</div>
+          <div class="metric-sub" id="tm-mounts-sub">Latin · Emoji</div>
+        </div>
+        <div class="metric-tile ios-group">
+          <div class="metric-label">Sync Latency</div>
+          <div class="metric-value" id="tm-latency">—</div>
+          <div class="metric-sub" id="tm-syncs">0 syncs</div>
+        </div>
+      </div>
+
+      <div class="ios-section-header">System &amp; Optical Status</div>
+      <dl class="ios-group kv-list">
+        <div class="kv-row">
+          <dt>GPOS Tracking (Text / Display)</dt>
+          <dd id="tm-trak">−48 / −26 UPM</dd>
+        </div>
+        <div class="ios-sep"></div>
+        <div class="kv-row">
+          <dt>Active Profile</dt>
+          <dd id="kv-profile">—</dd>
+        </div>
+        <div class="ios-sep"></div>
+        <div class="kv-row">
+          <dt>Dynamic Weight Curve</dt>
+          <dd id="kv-curve">—</dd>
+        </div>
+        <div class="ios-sep"></div>
+        <div class="kv-row">
+          <dt>Continuous Flex (opsz)</dt>
+          <dd id="kv-flex">—</dd>
+        </div>
+        <div class="ios-sep"></div>
+        <div class="kv-row">
+          <dt>Stock Slots (Umount-Safe)</dt>
+          <dd id="kv-slots">—</dd>
+        </div>
+        <div class="ios-sep"></div>
+        <div class="kv-row">
+          <dt>HyperOS MiSans Slider</dt>
+          <dd id="kv-misans">—</dd>
+        </div>
+        <div class="ios-sep"></div>
+        <div class="kv-row">
+          <dt>Pixel Noto Color Emoji</dt>
+          <dd id="kv-emoji">—</dd>
+        </div>
+        <div class="ios-sep"></div>
+        <div class="kv-row">
+          <dt>Active Font XML</dt>
+          <dd id="kv-xml">—</dd>
+        </div>
+        <div class="ios-sep"></div>
+        <div class="kv-row">
+          <dt>Bootloop &amp; OTA Guard</dt>
+          <dd id="kv-guard">—</dd>
+        </div>
+      </dl>
+
+      <div class="ios-section-header">WebUI Appearance</div>
+      <div class="ios-group">
+        <div class="ios-row">
+          <div class="row-copy">
+            <div class="row-title">Tinted Solid Surfaces</div>
+            <div class="row-sub">Replaces translucent Liquid Glass with high-contrast solid surfaces for extra legibility or low-end GPUs.</div>
+          </div>
+          <label class="ios-switch" aria-label="Toggle Tinted Solid Surfaces">
+            <input type="checkbox" id="reduced-glass-toggle" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="ios-section-header">Community &amp; Support</div>
+      <div class="ios-group">
+        <button class="ios-link-row interactive-glow" data-url="https://t.me/VaraProjects" type="button">
+          <span class="social-badge social-tg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 5L2.8 12.1c-.9.3-.9 1.6.1 1.9l4.7 1.5 1.8 5.4c.3.8 1.3 1 1.9.4l2.7-2.6 4.7 3.4c.8.6 1.9.1 2.1-.9L22.5 6.4C22.7 5.4 21.9 4.6 21 5z" />
+              <path d="M7.6 15.5L18 8.5" />
+            </svg>
+          </span>
+          <div class="row-copy">
+            <div class="row-title">Telegram</div>
+            <div class="row-sub">@VaraProjects · Releases, builds &amp; community</div>
+          </div>
+          <span class="ios-chevron" aria-hidden="true">›</span>
+        </button>
+
+        <div class="ios-sep"></div>
+
+        <button class="ios-link-row interactive-glow" data-url="https://sociabuzz.com/hylentzzbroo" type="button">
+          <span class="social-badge social-sb" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20.5s-7-4.4-9-8.8C1.5 8.5 3.6 5 7 5c2 0 3.7 1.1 5 2.8C13.3 6.1 15 5 17 5c3.4 0 5.5 3.5 4 6.7-2 4.4-9 8.8-9 8.8z" />
+            </svg>
+          </span>
+          <div class="row-copy">
+            <div class="row-title">Sociabuzz</div>
+            <div class="row-sub">Support Mystivara · Sustain testing &amp; future modules</div>
+          </div>
+          <span class="ios-chevron" aria-hidden="true">›</span>
+        </button>
+
+        <div class="ios-sep"></div>
+
+        <button class="ios-link-row interactive-glow" data-url="https://instagram.com/mystivara" type="button">
+          <span class="social-badge social-ig" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <div class="row-copy">
+            <div class="row-title">Instagram</div>
+            <div class="row-sub">@mystivara · Visual previews &amp; updates</div>
+          </div>
+          <span class="ios-chevron" aria-hidden="true">›</span>
+        </button>
+      </div>
+
+      <footer class="footer">
+        PixelType v1.0.0 · HyperOS 1–4 (Android 12–17) · Mystivara Ecosystem
+      </footer>
+    </section>
+  </main>
+
+  <!-- Optical Liquid Glass Refraction Filter (SVG Displacement Lens for Chromium/Android WebView) -->
+  <svg class="svg-filters" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="liquid-glass-lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.028" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.2" result="softNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="14" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+        <feColorMatrix in="refracted" type="saturate" values="1.25" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Floating Android 16 M3 Liquid Glass Pill Toast -->
+  <div id="ios-toast" class="ios-toast glass-surface" role="status" aria-live="polite">
+    <span class="toast-dot" id="toast-dot"></span>
+    <span id="toast-text">Applied live</span>
+  </div>
+
+  <!-- Floating Android 16 M3 Liquid Glass 3-Tab Draggable Dock -->
+  <nav class="ios-tabbar-wrap" aria-label="Primary Navigation">
+    <div class="ios-tabbar glass-surface" id="ios-tabbar" role="tablist">
+      <div class="tab-lens" id="tab-lens" aria-hidden="true"></div>
+      <button class="tab-btn interactive-glow active" data-tab-target="typography" data-tab-index="0" role="tab" aria-selected="true" type="button">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19L10 5l6 14" /><path d="M6.3 14h7.4" /><path d="M16.5 19c1.9 0 3.5-1.1 3.5-3.2 0-2-1.4-3-3.2-3-1.4 0-2.5.7-2.8 1.6" />
+        </svg>
+        <span>Typography</span>
+      </button>
+      <button class="tab-btn interactive-glow" data-tab-target="ecosystem" data-tab-index="1" role="tab" aria-selected="false" type="button">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7.5" height="7.5" rx="2.2" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2" />
+          <rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2" />
+        </svg>
+        <span>Ecosystem</span>
+      </button>
+      <button class="tab-btn interactive-glow" data-tab-target="engine" data-tab-index="2" role="tab" aria-selected="false" type="button">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 14a8 8 0 1 1 16 0" /><path d="M12 14l4-4" /><circle cx="12" cy="14" r="1.6" fill="currentColor" stroke="none" />
+        </svg>
+        <span>Engine</span>
+      </button>
+    </div>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
