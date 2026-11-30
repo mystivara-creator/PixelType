@@ -65,7 +65,7 @@
       <div class="ios-section-header">Quick Presets</div>
       <div class="preset-strip" id="preset-group" role="group" aria-label="Quick Typography Presets">
         <button class="preset-pill interactive-glow selected" data-preset="apple_ref" data-bias="0" data-contrast="pixel_native" aria-pressed="true" type="button">
-          <span class="preset-name">Apple Reference</span>
+          <span class="preset-name">Pixel Reference</span>
           <span class="preset-sub">Bias 0 · Native</span>
         </button>
         <button class="preset-pill interactive-glow" data-preset="crisp_light" data-bias="-20" data-contrast="soft" aria-pressed="false" type="button">
@@ -112,31 +112,31 @@
         </div>
       </div>
       <div class="ios-section-footer">
-        Applies in HyperOS <strong>Default</strong> font mode. HyperOS <strong>MiSans</strong> mode uses the native system Font Weight slider with 1:1 Apple <code>avar</code> parity.
+        Applies in HyperOS <strong>Default</strong> font mode. HyperOS <strong>MiSans</strong> mode uses the native system Font Weight slider with 1:1 Pixel <code>avar</code> parity.
       </div>
 
-      <!-- Optical Width Profile -->
-      <div class="ios-section-header">Optical Width Profile</div>
-      <div class="ios-group" id="profile-list" role="radiogroup" aria-label="Optical Width Profile">
-        <button class="ios-check-row interactive-glow" data-profile="pixel_expressive" role="radio" aria-checked="true" type="button">
+      <!-- Google Sans Flex Style Profile -->
+      <div class="ios-section-header">Google Sans Flex Style (ROND)</div>
+      <div class="ios-group" id="profile-list" role="radiogroup" aria-label="Google Sans Flex Style Profile">
+        <button class="ios-check-row interactive-glow" data-profile="pixel_classic" role="radio" aria-checked="true" type="button">
           <div class="row-copy">
             <div class="row-title-line">
-              <span class="row-title">Pixel Expressive (M3)</span>
+              <span class="row-title">Pixel Classic</span>
               <span class="mini-tag">Recommended</span>
             </div>
-            <div class="row-sub">100% authentic iPhone width (wdth 100.0) + Apple HIG −48 UPM FreeType Retina tracking.</div>
+            <div class="row-sub">Sharp geometric Google Sans look (ROND 0, opsz 18/36) with zero pill-stretching metrics.</div>
           </div>
           <span class="ios-checkmark" aria-hidden="true">✓</span>
         </button>
 
         <div class="ios-sep"></div>
 
-        <button class="ios-check-row interactive-glow" data-profile="pixel_classic" role="radio" aria-checked="false" type="button">
+        <button class="ios-check-row interactive-glow" data-profile="pixel_expressive" role="radio" aria-checked="false" type="button">
           <div class="row-copy">
             <div class="row-title-line">
-              <span class="row-title">Pixel Classic</span>
+              <span class="row-title">Pixel Expressive (M3)</span>
             </div>
-            <div class="row-sub">Slightly condensed Google Sans Flex shapes (wdth 96.5 / 97.0) for extra narrow HyperOS layouts.</div>
+            <div class="row-sub">Android 16 Material 3 Expressive soft-geometric terminals (ROND 50, dual-optical opsz).</div>
           </div>
           <span class="ios-checkmark" aria-hidden="true">✓</span>
         </button>
@@ -148,7 +148,7 @@
             <div class="row-title-line">
               <span class="row-title">Pixel Rounded</span>
             </div>
-            <div class="row-sub">Tighter optical width (wdth 91.5 / 92.0) for dense chats, Status Bar, and Control Center.</div>
+            <div class="row-sub">Full rounded Google Sans Flex terminals (ROND 100) for a playful, friendly Pixel UI.</div>
           </div>
           <span class="ios-checkmark" aria-hidden="true">✓</span>
         </button>
@@ -228,12 +228,12 @@
         <div class="ios-row">
           <div class="row-copy">
             <div class="row-title-line">
-              <span class="row-title" id="pro-engine-title">FreeType Retina Retina Rasterizer</span>
+              <span class="row-title" id="pro-engine-title">FreeType Retina Rasterizer</span>
               <span class="mini-tag" id="pro-engine-tag">Pro</span>
             </div>
-            <div class="row-sub" id="pro-engine-desc">Zygisk C++20 FreeType stem darkening &amp; light-target hook for authentic iPhone Retina ink density (skips system_server &amp; banking apps).</div>
+            <div class="row-sub" id="pro-engine-desc">Zygisk C++20 FreeType stem darkening &amp; light-target hook for crisp OLED Retina ink density (skips system_server &amp; banking apps).</div>
           </div>
-          <label class="ios-switch" aria-label="Toggle FreeType Retina Retina Rasterizer">
+          <label class="ios-switch" aria-label="Toggle FreeType Retina Rasterizer">
             <input type="checkbox" id="pro-engine-toggle" />
             <span class="ios-slider"></span>
           </label>

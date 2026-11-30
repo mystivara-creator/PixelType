@@ -1014,7 +1014,7 @@
       });
     }
 
-    // PixelType Pro Zygisk FreeType Retina Retina Rasterizer Toggle (applies to newly launched apps)
+    // PixelType Pro Zygisk FreeType Retina Rasterizer Toggle (applies to newly launched apps)
     const proToggle = document.getElementById("pro-engine-toggle");
     if (proToggle) {
       proToggle.addEventListener("change", async () => {
