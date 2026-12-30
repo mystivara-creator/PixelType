@@ -41,7 +41,7 @@
 #endif
 
 #ifndef PIXELTYPE_VERSION
-#define PIXELTYPE_VERSION "1.0.0"
+#define PIXELTYPE_VERSION "1.0.1"
 #endif
 
 namespace {
