@@ -10,11 +10,11 @@
 #
 #   PixelType solves this 100% by mapping its Dual-Optical Google Sans Flex variable masters
 #   STRICTLY onto existing stock filenames discovered on the ROM:
-#     - PT_SLOT_TEXT  (Text opsz=17 Upright)  -> Roboto-Regular.ttf
-#     - PT_SLOT_DISP  (Display opsz=28 Upright)-> RobotoStatic-Regular.ttf / Roboto-Bold.ttf / Roboto-Regular.ttf
-#     - PT_SLOT_FLEX  (Flex opsz=17..28)      -> RobotoFlex-Regular.ttf / $PT_SLOT_TEXT
-#     - PT_SLOT_ITAL  (Text opsz=17 Italic)   -> Roboto-Italic.ttf / RobotoStatic-Italic.ttf / ... / $PT_SLOT_TEXT
-#     - PT_SLOT_DITAL (Display opsz=28 Italic)-> Roboto-BoldItalic.ttf / $PT_SLOT_ITAL
+#     - PT_SLOT_TEXT  (Text opsz=18 Upright)  -> Roboto-Regular.ttf
+#     - PT_SLOT_DISP  (Display opsz=36 Upright)-> RobotoStatic-Regular.ttf / Roboto-Bold.ttf / Roboto-Regular.ttf
+#     - PT_SLOT_FLEX  (Flex opsz=14..48)      -> RobotoFlex-Regular.ttf / $PT_SLOT_TEXT
+#     - PT_SLOT_ITAL  (Text opsz=18 Italic)   -> Roboto-Italic.ttf / RobotoStatic-Italic.ttf / ... / $PT_SLOT_TEXT
+#     - PT_SLOT_DITAL (Display opsz=36 Italic)-> Roboto-BoldItalic.ttf / $PT_SLOT_ITAL
 #
 #   Result: Mounted processes get 100% true Dual-Optical Google Sans Flex (Display + Text + Italic),
 #   while KernelSU-umounted apps fall back seamlessly to stock files with ZERO crashes.
@@ -34,7 +34,7 @@ pt_resolve_stock_slots() {
         PT_SLOT_DISP="$PT_SLOT_TEXT"
     fi
 
-    # Dedicated continuous-opsz slot (opsz 17..28) for Jetpack Compose & Material 3 roboto-flex
+    # Dedicated continuous-opsz slot (opsz 14..48) for Jetpack Compose & Material 3 roboto-flex
     if [ -e "$_sdir/RobotoFlex-Regular.ttf" ]; then
         PT_SLOT_FLEX="RobotoFlex-Regular.ttf"
     else
@@ -143,9 +143,7 @@ pt_emit_font_entry() {
 
     printf '        <font weight="%s" style="%s">%s\n' "$_w" "$_style" "$_file"
     printf '            <axis tag="wght" stylevalue="%s" />\n' "$_wght"
-    if [ "$_style" = "normal" ]; then
-        printf '            <axis tag="wdth" stylevalue="%s" />\n' "$_wdth"
-    fi
+    printf '            <axis tag="wdth" stylevalue="%s" />\n' "$_wdth"
     if [ "${PT_ROND:-0}" != "0" ]; then
         printf '            <axis tag="ROND" stylevalue="%s" />\n' "${PT_ROND}"
     fi
@@ -164,13 +162,14 @@ pt_emit_flex_font_entry() {
         if [ "$PT_SLOT_ITAL" = "$PT_SLOT_TEXT" ]; then
             return 0
         fi
-        if [ "$_opsz" -ge 24 ]; then
+        if [ "$_opsz" -ge 28 ]; then
             _file="$PT_SLOT_DITAL"
         else
             _file="$PT_SLOT_ITAL"
         fi
         printf '        <font weight="%s" style="italic">%s\n' "$_w" "$_file"
         printf '            <axis tag="wght" stylevalue="%s" />\n' "$_wght"
+        printf '            <axis tag="wdth" stylevalue="%s" />\n' "$_wdth"
         if [ "${PT_ROND:-0}" != "0" ]; then
             printf '            <axis tag="ROND" stylevalue="%s" />\n' "${PT_ROND}"
         fi
@@ -191,7 +190,7 @@ pt_emit_flex_font_entry() {
 
 # Detect stock ROM typography curve from source XML:
 #   - hyperos_mipro: HyperOS 1/2/3/4 XMLs with MiSans/MiLanPro/mipro weight offsets
-#   - aosp_linear:   Standard AOSP / Pixel linear CSS weights
+#   - aosp_linear:   Standard AOSP / Pixel / One UI / ColorOS linear CSS weights
 # Sets: PT_ROM_CURVE
 pt_detect_xml_curve_mode() {
     _xml_src="$1"
@@ -203,81 +202,104 @@ pt_detect_xml_curve_mode() {
     fi
 }
 
-# Dynamic Weight Curve Calculator:
-#   wght_out = clamp(base(slot, rom_curve) + contrast_delta(slot, contrast_mode) + tapered_bias(slot, weight_bias), 100, 950)
-# Usage: pt_calc_wght <slot_weight>
+# Dynamic Weight Curve Calculator (strictly within Google Sans Flex wght 100..900):
+#   - aosp_linear + pixel_native: exact 1:1 Pixel CSS weights (100..900)
+#   - hyperos_mipro: compensates Xiaomi mipro weight offsets (350->400, 700->600, 800->700)
+#   wght_out = clamp(base(slot, rom_curve) + contrast_delta(slot, rom_curve, contrast_mode) + tapered_bias(slot, weight_bias), 100, 900)
 # In-shell zero-fork calculator storing result in PT_WGHT_RESULT
 pt_calc_wght_val() {
     _slot="$1"
-    _rom="${PT_ROM_CURVE:-hyperos_mipro}"
-    _cm="${PT_CONTRAST_MODE:-balanced}"
+    _rom="${PT_ROM_CURVE:-aosp_linear}"
+    _cm="${PT_CONTRAST_MODE:-${PT_DEFAULT_CONTRAST:-pixel_native}}"
     _bias="${PT_WEIGHT_BIAS:-0}"
 
-    # 1. ROM-calibrated perceptual baseline
+    # 1. ROM-calibrated baseline
     if [ "$_rom" = "aosp_linear" ]; then
         case "$_slot" in
-            100) _base=160 ;;
-            200) _base=240 ;;
-            300) _base=320 ;;
-            350) _base=380 ;;
+            100) _base=100 ;;
+            200) _base=200 ;;
+            300) _base=300 ;;
+            350) _base=350 ;;
             400) _base=400 ;;
             500) _base=500 ;;
-            600) _base=570 ;;
-            700) _base=650 ;;
-            800) _base=740 ;;
-            900) _base=830 ;;
-            950) _base=900 ;;
+            600) _base=600 ;;
+            700) _base=700 ;;
+            800) _base=800 ;;
+            900) _base=900 ;;
             *)   _base="$_slot" ;;
         esac
     else
-        # HyperOS mipro compensation: mipro-normal(350)->400, mipro-demibold(700)->550, mipro-semibold(800)->650
+        # HyperOS mipro compensation: mipro-normal(350)->400, mipro-demibold(700)->600, mipro-semibold(800)->700
         case "$_slot" in
-            100) _base=170 ;;
-            200) _base=250 ;;
-            300) _base=340 ;;
+            100) _base=150 ;;
+            200) _base=220 ;;
+            300) _base=320 ;;
             350) _base=400 ;;
             400) _base=400 ;;
-            500) _base=485 ;;
-            600) _base=535 ;;
-            700) _base=550 ;;
-            800) _base=650 ;;
-            900) _base=740 ;;
-            950) _base=830 ;;
+            500) _base=500 ;;
+            600) _base=560 ;;
+            700) _base=600 ;;
+            800) _base=700 ;;
+            900) _base=800 ;;
             *)   _base="$_slot" ;;
         esac
     fi
 
-    # 2. Dynamic Header Contrast slope (anchors body 400, adjusts header hierarchy 600..900)
+    # 2. Dynamic Header Contrast slope (anchors body 400, tunes header hierarchy 600..900)
     _cdelta=0
-    case "$_cm" in
-        soft)
-            case "$_slot" in
-                600) _cdelta=-25 ;;
-                700) _cdelta=-30 ;;
-                800) _cdelta=-35 ;;
-                900) _cdelta=-30 ;;
-            esac
-            ;;
-        pixel_native)
-            case "$_slot" in
-                600) _cdelta=25 ;;
-                700) _cdelta=45 ;;
-                800) _cdelta=45 ;;
-                900) _cdelta=40 ;;
-            esac
-            ;;
-    esac
+    if [ "$_rom" = "aosp_linear" ]; then
+        case "$_cm" in
+            soft)
+                case "$_slot" in
+                    600) _cdelta=-40 ;;
+                    700) _cdelta=-60 ;;
+                    800) _cdelta=-70 ;;
+                    900) _cdelta=-60 ;;
+                esac
+                ;;
+            balanced)
+                case "$_slot" in
+                    600) _cdelta=-20 ;;
+                    700) _cdelta=-30 ;;
+                    800) _cdelta=-35 ;;
+                    900) _cdelta=-30 ;;
+                esac
+                ;;
+            pixel_native)
+                _cdelta=0
+                ;;
+        esac
+    else
+        case "$_cm" in
+            soft)
+                case "$_slot" in
+                    600) _cdelta=-25 ;;
+                    700) _cdelta=-30 ;;
+                    800) _cdelta=-35 ;;
+                    900) _cdelta=-30 ;;
+                esac
+                ;;
+            pixel_native)
+                case "$_slot" in
+                    600) _cdelta=25 ;;
+                    700) _cdelta=50 ;;
+                    800) _cdelta=50 ;;
+                    900) _cdelta=50 ;;
+                esac
+                ;;
+        esac
+    fi
 
     # 3. Tapered User Weight Bias (100% on core UI 350..700, 75% on 300/800, 50% on extremes)
     case "$_slot" in
-        100|200|900|950) _bdelta=$((_bias / 2)) ;;
-        300|800)         _bdelta=$(((_bias * 3) / 4)) ;;
-        *)               _bdelta="$_bias" ;;
+        100|200|900) _bdelta=$((_bias / 2)) ;;
+        300|800)     _bdelta=$(((_bias * 3) / 4)) ;;
+        *)           _bdelta="$_bias" ;;
     esac
 
     _out=$((_base + _cdelta + _bdelta))
     [ "$_out" -lt 100 ] && _out=100
-    [ "$_out" -gt 950 ] && _out=950
+    [ "$_out" -gt 900 ] && _out=900
     PT_WGHT_RESULT="$_out"
 }
 
@@ -297,24 +319,23 @@ pt_precompute_weights() {
     pt_calc_wght_val 700; PT_W700="$PT_WGHT_RESULT"
     pt_calc_wght_val 800; PT_W800="$PT_WGHT_RESULT"
     pt_calc_wght_val 900; PT_W900="$PT_WGHT_RESULT"
-    pt_calc_wght_val 950; PT_W950="$PT_WGHT_RESULT"
 }
 
 pt_emit_sans_serif_entries() {
-    # Thin / Light (Lockscreen Clocks & Display Hero) -> Google Sans Flex Display (opsz=28 + Display trak)
+    # Thin / Light (Lockscreen Clocks & Display Hero) -> Google Sans Flex Display (opsz=36)
     pt_emit_font_entry 100 normal display "$PT_WDTH_DISP" "$PT_W100"
     pt_emit_font_entry 100 italic display "$PT_WDTH_DISP" "$PT_W100"
     pt_emit_font_entry 200 normal display "$PT_WDTH_DISP" "$PT_W200"
     pt_emit_font_entry 200 italic display "$PT_WDTH_DISP" "$PT_W200"
     pt_emit_font_entry 300 normal display "$PT_WDTH_DISP" "$PT_W300"
     pt_emit_font_entry 300 italic display "$PT_WDTH_DISP" "$PT_W300"
-    # Body / Notes Editor / Chat / UI Labels -> Google Sans Flex Text (opsz=17 + Text trak)
+    # Body / Notes Editor / Chat / UI Labels -> Google Sans Flex Text (opsz=18)
     pt_emit_font_entry 350 normal text "$PT_WDTH_TEXT" "$PT_W350"
     pt_emit_font_entry 400 normal text "$PT_WDTH_TEXT" "$PT_W400"
     pt_emit_font_entry 400 italic text "$PT_WDTH_TEXT" "$PT_W400"
     pt_emit_font_entry 500 normal text "$PT_WDTH_MID" "$PT_W500"
     pt_emit_font_entry 500 italic text "$PT_WDTH_MID" "$PT_W500"
-    # Headers / Section Labels / Bold -> Google Sans Flex Display (opsz=28 + Display trak)
+    # Headers / Section Labels / Bold -> Google Sans Flex Display (opsz=36)
     pt_emit_font_entry 600 normal display "$PT_WDTH_DISP" "$PT_W600"
     pt_emit_font_entry 600 italic display "$PT_WDTH_DISP" "$PT_W600"
     pt_emit_font_entry 700 normal display "$PT_WDTH_DISP" "$PT_W700"
@@ -323,7 +344,6 @@ pt_emit_sans_serif_entries() {
     pt_emit_font_entry 800 italic display "$PT_WDTH_DISP" "$PT_W800"
     pt_emit_font_entry 900 normal display "$PT_WDTH_DISP" "$PT_W900"
     pt_emit_font_entry 900 italic display "$PT_WDTH_DISP" "$PT_W900"
-    pt_emit_font_entry 950 normal display "$PT_WDTH_DISP" "$PT_W950"
 }
 
 pt_emit_condensed_entries() {
@@ -347,21 +367,20 @@ pt_emit_display_entries() {
 }
 
 pt_emit_flex_entries() {
-    # Graduated Apple PixelType optical ramp (Body 17 -> Medium 18 -> Title3 21 -> Title2 24 -> Display 28)
-    pt_emit_flex_font_entry 100 normal 28 "$PT_WDTH_DISP" "$PT_W100"
-    pt_emit_flex_font_entry 200 normal 28 "$PT_WDTH_DISP" "$PT_W200"
-    pt_emit_flex_font_entry 300 normal 24 "$PT_WDTH_DISP" "$PT_W300"
-    pt_emit_flex_font_entry 350 normal 17 "$PT_WDTH_TEXT" "$PT_W350"
-    pt_emit_flex_font_entry 400 normal 17 "$PT_WDTH_TEXT" "$PT_W400"
-    pt_emit_flex_font_entry 400 italic 17 "$PT_WDTH_TEXT" "$PT_W400"
+    # Graduated Pixel Android 16 Material 3 optical ramp (strictly within Flex opsz 14..48)
+    pt_emit_flex_font_entry 100 normal 44 "$PT_WDTH_DISP" "$PT_W100"
+    pt_emit_flex_font_entry 200 normal 44 "$PT_WDTH_DISP" "$PT_W200"
+    pt_emit_flex_font_entry 300 normal 36 "$PT_WDTH_DISP" "$PT_W300"
+    pt_emit_flex_font_entry 350 normal 18 "$PT_WDTH_TEXT" "$PT_W350"
+    pt_emit_flex_font_entry 400 normal 18 "$PT_WDTH_TEXT" "$PT_W400"
+    pt_emit_flex_font_entry 400 italic 18 "$PT_WDTH_TEXT" "$PT_W400"
     pt_emit_flex_font_entry 500 normal 18 "$PT_WDTH_MID" "$PT_W500"
     pt_emit_flex_font_entry 500 italic 18 "$PT_WDTH_MID" "$PT_W500"
-    pt_emit_flex_font_entry 600 normal 21 "$PT_WDTH_DISP" "$PT_W600"
-    pt_emit_flex_font_entry 700 normal 24 "$PT_WDTH_DISP" "$PT_W700"
-    pt_emit_flex_font_entry 700 italic 24 "$PT_WDTH_DISP" "$PT_W700"
-    pt_emit_flex_font_entry 800 normal 28 "$PT_WDTH_DISP" "$PT_W800"
-    pt_emit_flex_font_entry 900 normal 28 "$PT_WDTH_DISP" "$PT_W900"
-    pt_emit_flex_font_entry 950 normal 28 "$PT_WDTH_DISP" "$PT_W950"
+    pt_emit_flex_font_entry 600 normal 24 "$PT_WDTH_DISP" "$PT_W600"
+    pt_emit_flex_font_entry 700 normal 28 "$PT_WDTH_DISP" "$PT_W700"
+    pt_emit_flex_font_entry 700 italic 28 "$PT_WDTH_DISP" "$PT_W700"
+    pt_emit_flex_font_entry 800 normal 36 "$PT_WDTH_DISP" "$PT_W800"
+    pt_emit_flex_font_entry 900 normal 36 "$PT_WDTH_DISP" "$PT_W900"
 }
 
 # Structural XML sanity check (prevents malformed XML or missing slot files from reaching Zygote)
@@ -375,9 +394,17 @@ pt_validate_font_xml() {
     grep -q '</familyset>' "$_xml" || return 1
     grep -q 'PixelType Dual-Optical' "$_xml" || return 1
 
-    # Zero-crash guarantee: NEVER allow non-stock PixelType-GSFlex-*.ttf filenames in XML
-    if grep -q 'PixelType-GSFlex' "$_xml"; then
-        return 1
+    # Zero-crash guarantee: disallow non-stock PixelType-GSFlex-*.ttf filenames in XML
+    # EXCEPT explicit opt-in True Slanted Italic on ROMs without a stock italic slot.
+    if [ "${PT_TRUE_ITALIC:-0}" = "1" ] && [ "${PT_STOCK_ITAL_AVAIL:-0}" = "0" ]; then
+        if grep -E 'PixelType-GSFlex' "$_xml" \
+            | grep -qvE 'PixelType-GSFlex-(Text|Display)-Italic\.ttf'; then
+            return 1
+        fi
+    else
+        if grep -q 'PixelType-GSFlex' "$_xml"; then
+            return 1
+        fi
     fi
 
     # Verify balanced <family> and <font> open/close counts (ignoring XML comments)
@@ -456,7 +483,7 @@ pt_emit_cjk_zh_hans_entries() {
 pt_patch_font_xml() {
     _src="$1"
     _dst="$2"
-    _prof="${3:-pixel_classic}"
+    _prof="${3:-${PT_DEFAULT_PROFILE:-pixel_classic}}"
     _fdir="${4:-}"
 
     [ -r "$_src" ] || return 1
@@ -513,10 +540,10 @@ pt_patch_font_xml() {
             if (line ~ /name="(roboto-flex|google-sans-flex)"/) return "flex"
             if (preserve_misans == "1") {
                 if (line ~ /name="(sans-serif|google-sans|google-sans-text|google-sans-medium|inter)"/) return "sans"
-                if (line ~ /name="(sans-serif-display|google-sans-display)"/) return "disp"
+                if (line ~ /name="(sans-serif-display|google-sans-display|google-sans-clock)"/) return "disp"
             } else {
                 if (line ~ /name="(sans-serif|mipro|misans|misans-vf|misans-latin|misans-global|mi-sans|miui|google-sans|google-sans-text|google-sans-medium|inter)"/) return "sans"
-                if (line ~ /name="(sans-serif-display|google-sans-display|mipro-display)"/) return "disp"
+                if (line ~ /name="(sans-serif-display|google-sans-display|google-sans-clock|mipro-display)"/) return "disp"
             }
             if (line ~ /name="sans-serif-condensed"/) return "cond"
             if (cjk_on == "1" && line ~ /lang="zh-Hans"/) return "zh_hans"

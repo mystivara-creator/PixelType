@@ -4,9 +4,12 @@
 #
 # Dual Optical Master Routing with native ROND (roundness) & opsz (optical size):
 #   - Weights 350..500 (Body, Chat, UI Labels):  PixelType-GSFlex-Text.ttf    (opsz=18)
-#   - Weights 600..950 (Headers, Titles, Bold):  PixelType-GSFlex-Display.ttf (opsz=36)
+#   - Weights 600..900 (Headers, Titles, Bold):  PixelType-GSFlex-Display.ttf (opsz=36)
 #   - Weights 100..300 (Lockscreen Clock, Hero): PixelType-GSFlex-Display.ttf (opsz=36)
-#   - Continuous Flex (Compose / M3):            PixelType-GSFlex-Flex.ttf    (opsz=18..36)
+#   - Continuous Flex (Compose / M3):            PixelType-GSFlex-Flex.ttf    (opsz=14..48)
+
+PT_DEFAULT_PROFILE="pixel_classic"
+PT_DEFAULT_CONTRAST="pixel_native"
 
 pt_profile_valid() {
     case "$1" in
@@ -17,9 +20,9 @@ pt_profile_valid() {
 
 # Sets PT_PROFILE, PT_PROFILE_LABEL, PT_ROND, PT_WDTH_TEXT, PT_WDTH_MID, PT_WDTH_DISP, PT_WDTH_COND
 pt_load_profile() {
-    _prof="${1:-pixel_classic}"
+    _prof="${1:-$PT_DEFAULT_PROFILE}"
     if ! pt_profile_valid "$_prof"; then
-        _prof="pixel_classic"
+        _prof="$PT_DEFAULT_PROFILE"
     fi
     PT_PROFILE="$_prof"
     case "$_prof" in
@@ -84,9 +87,9 @@ pt_contrast_valid() {
 # Sets PT_WEIGHT_BIAS (-60..80), PT_CONTRAST_MODE (soft|balanced|pixel_native), PT_CONTRAST_LABEL
 pt_load_weight_curve() {
     PT_WEIGHT_BIAS=$(pt_weight_bias_normalize "${1:-0}")
-    _cm="${2:-balanced}"
+    _cm="${2:-$PT_DEFAULT_CONTRAST}"
     if ! pt_contrast_valid "$_cm"; then
-        _cm="balanced"
+        _cm="$PT_DEFAULT_CONTRAST"
     fi
     PT_CONTRAST_MODE="$_cm"
     case "$_cm" in

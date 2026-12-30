@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# PixelType — Self-Healing Bootloop Guard, OTA Auto-Resync, Profile & iOS Emoji Sync
+# PixelType — Self-Healing Bootloop Guard, OTA Auto-Resync, Profile & Pixel Emoji Sync
 # Runs in post-fs-data BEFORE Magisk/KernelSU mounts module overlays and BEFORE Zygote starts.
 
 MODDIR="${0%/*}"
@@ -22,7 +22,7 @@ BOOT_FILE="$PT_DATA_DIR/boot_attempts"
 
 # 1. Self-Healing Bootloop Guard:
 #    If 2 consecutive boots fail to reach sys.boot_completed=1, PixelType auto-disables itself
-#    so the next boot is guaranteed 100% stock HyperOS/Android.
+#    so the next boot is guaranteed 100% stock Android.
 _attempts=0
 if [ -r "$BOOT_FILE" ]; then
     _raw=$(tr -cd '0-9' < "$BOOT_FILE" 2>/dev/null)
@@ -48,15 +48,15 @@ if ! pt_verify_all_masters "$MODDIR/fonts"; then
     exit 0
 fi
 
-WANT_PROFILE=$(pt_conf_get "profile" "pixel_classic")
+WANT_PROFILE=$(pt_conf_get "profile" "$PT_DEFAULT_PROFILE")
 APPLIED_PROFILE=$(pt_conf_get "applied_profile" "")
 if ! pt_profile_valid "$WANT_PROFILE"; then
-    WANT_PROFILE="pixel_classic"
+    WANT_PROFILE="$PT_DEFAULT_PROFILE"
 fi
 
 WANT_BIAS=$(pt_conf_get "weight_bias" "0")
 APPLIED_BIAS=$(pt_conf_get "applied_weight_bias" "")
-WANT_CONTRAST=$(pt_conf_get "contrast_mode" "balanced")
+WANT_CONTRAST=$(pt_conf_get "contrast_mode" "$PT_DEFAULT_CONTRAST")
 APPLIED_CONTRAST=$(pt_conf_get "applied_contrast_mode" "")
 pt_load_weight_curve "$WANT_BIAS" "$WANT_CONTRAST"
 
@@ -78,7 +78,7 @@ APPLIED_TRUE_ITALIC=$(pt_conf_get "applied_true_italic" "0")
 PT_PRESERVE_MISANS="$WANT_PRESERVE_MISANS"
 PT_TRUE_ITALIC="$WANT_TRUE_ITALIC"
 
-# 3. Automatic ROM / HyperOS OTA Detection & Resync
+# 3. Automatic ROM / OTA Detection & Resync
 LIVE_FP=$(pt_get_fingerprint)
 SAVED_FP=$(pt_conf_get "build_fingerprint" "")
 OTA_CHANGED=0
@@ -95,12 +95,12 @@ if [ "$OTA_CHANGED" = "1" ]; then
         pt_conf_set "applied_profile" "$WANT_PROFILE"
         pt_conf_set "applied_weight_bias" "$PT_WEIGHT_BIAS"
         pt_conf_set "applied_contrast_mode" "$PT_CONTRAST_MODE"
-        pt_conf_set "rom_curve" "${PT_ROM_CURVE:-hyperos_mipro}"
+        pt_conf_set "rom_curve" "${PT_ROM_CURVE:-aosp_linear}"
         pt_conf_set "applied_emoji" "$WANT_EMOJI"
         pt_conf_set "applied_preserve_misans" "$WANT_PRESERVE_MISANS"
         pt_conf_set "applied_true_italic" "$WANT_TRUE_ITALIC"
         pt_conf_set "ota_status" "resynced"
-        pt_log "OTA resync complete (patched=$PT_PATCHED_COUNT curve=${PT_ROM_CURVE:-hyperos_mipro} emoji=$PT_EMOJI_ACTIVE)"
+        pt_log "OTA resync complete (patched=$PT_PATCHED_COUNT curve=${PT_ROM_CURVE:-aosp_linear} emoji=$PT_EMOJI_ACTIVE)"
     else
         touch "$MODDIR/disable" 2>/dev/null || true
         pt_state_set "status" "safe_disabled"
@@ -138,7 +138,7 @@ else
     elif [ "$WANT_EMOJI" != "$APPLIED_EMOJI" ]; then
         pt_sync_emoji_slots "$MODDIR" "$WANT_EMOJI" "/system/fonts"
         pt_conf_set "applied_emoji" "$WANT_EMOJI"
-        pt_log "Applied iOS Emoji toggle: enabled=$WANT_EMOJI active=$PT_EMOJI_ACTIVE"
+        pt_log "Applied Pixel Emoji toggle: enabled=$WANT_EMOJI active=$PT_EMOJI_ACTIVE"
     fi
 
     # 4. Apply pending optical profile, dynamic weight curve, or layout changes from WebUI
@@ -150,8 +150,8 @@ else
             pt_conf_set "applied_profile" "$WANT_PROFILE"
             pt_conf_set "applied_weight_bias" "$PT_WEIGHT_BIAS"
             pt_conf_set "applied_contrast_mode" "$PT_CONTRAST_MODE"
-            pt_conf_set "rom_curve" "${PT_ROM_CURVE:-hyperos_mipro}"
-            pt_log "Applied profile='$WANT_PROFILE' curve=${PT_ROM_CURVE:-hyperos_mipro}/bias=$PT_WEIGHT_BIAS/$PT_CONTRAST_MODE (patched=$PT_PATCHED_COUNT)"
+            pt_conf_set "rom_curve" "${PT_ROM_CURVE:-aosp_linear}"
+            pt_log "Applied profile='$WANT_PROFILE' curve=${PT_ROM_CURVE:-aosp_linear}/bias=$PT_WEIGHT_BIAS/$PT_CONTRAST_MODE (patched=$PT_PATCHED_COUNT)"
         fi
     fi
 fi

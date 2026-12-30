@@ -12,7 +12,7 @@
   <header class="ios-nav glass-surface">
     <div class="ios-nav-inner">
       <div class="ios-nav-titles">
-        <span class="ios-eyebrow">Mystivara · HyperOS</span>
+        <span class="ios-eyebrow">Mystivara · Android 12–17</span>
         <h1 id="nav-title">PixelType</h1>
       </div>
       <span id="status-badge" class="status-pill badge-muted">Checking…</span>
@@ -44,27 +44,27 @@
       <div class="ios-group specimen-card">
         <div class="specimen-top">
           <span class="specimen-kicker">LIVE SYSTEM SPECIMEN</span>
-          <span class="specimen-chip">FreeType Retina Parity</span>
+          <span class="specimen-chip">Google Sans Flex · M3</span>
         </div>
         <div class="specimen-clock" id="specimen-clock">09:41</div>
         <div class="specimen-header" id="specimen-header">Display &amp; Typography</div>
-        <div class="specimen-subhead" id="specimen-subhead">Dynamic Optical Master · Display vs Text</div>
+        <div class="specimen-subhead" id="specimen-subhead">Dual-Optical Master · Display vs Text</div>
         <p class="specimen-body" id="specimen-body">
-          Headers &amp; clocks adapt live via <strong>2D FreeType Retina FeatureVariations</strong>
-          (Display Thin −14 · Title −26 · Bold −20 · Heavy −14 UPM) while paragraphs &amp; chats
-          breathe with <em>Google Sans Flex Text</em> (−48 → −36 → −26 → −16 UPM) and graduated <code>opsz 17→28</code>.
+          Headers &amp; clocks render with <strong>Google Sans Flex Display</strong> (<code>opsz 36</code>)
+          while body text, chats &amp; UI labels stay razor-sharp with <em>Google Sans Flex Text</em>
+          (<code>opsz 18</code>), native <code>ROND</code> roundness, and continuous <code>opsz 14→48</code>.
         </p>
-        <div class="specimen-emoji">&#xF8FF; ✨ 🔥 🥹 🫶🏻 🎧 🇮🇩</div>
+        <div class="specimen-emoji">✨ 🔥 🥹 🫶🏻 🎧 🇮🇩</div>
         <div class="specimen-meta">
-          <span id="specimen-meta-curve">Body 400 · Medium 485 · Header 550 · Bold 650</span>
-          <span>2D opsz×wght (−48→−36→−26→−14)</span>
+          <span id="specimen-meta-curve">Body 400 · Medium 500 · Header 600 · Bold 700</span>
+          <span id="specimen-meta-axis">opsz 18/36 · ROND 0</span>
         </div>
       </div>
 
       <!-- Quick Presets -->
       <div class="ios-section-header">Quick Presets</div>
       <div class="preset-strip" id="preset-group" role="group" aria-label="Quick Typography Presets">
-        <button class="preset-pill interactive-glow selected" data-preset="apple_ref" data-bias="0" data-contrast="pixel_native" aria-pressed="true" type="button">
+        <button class="preset-pill interactive-glow selected" data-preset="pixel_ref" data-bias="0" data-contrast="pixel_native" aria-pressed="true" type="button">
           <span class="preset-name">Pixel Reference</span>
           <span class="preset-sub">Bias 0 · Native</span>
         </button>
@@ -197,12 +197,12 @@
         Toggling Universal GMS App Fonts automatically signals <code>pixeltype-watchd</code> via <code>SIGUSR1</code> — takes effect immediately with 0 reboot.
       </div>
 
-      <div class="ios-section-header">HyperOS Slot Controls (Reboot Required)</div>
+      <div class="ios-section-header">System Slot Controls (Reboot Required)</div>
       <div class="ios-group">
         <div class="ios-row">
           <div class="row-copy">
             <div class="row-title">Preserve Stock MiSans</div>
-            <div class="row-sub">Keep original Xiaomi MiSans untouched. Use <strong>Default</strong> for iOS Google Sans Flex and <strong>MiSans</strong> for stock Xiaomi font.</div>
+            <div class="row-sub">Keep original Xiaomi MiSans untouched. Use <strong>Default</strong> for Pixel Google Sans Flex and <strong>MiSans</strong> for stock Xiaomi font.</div>
           </div>
           <label class="ios-switch" aria-label="Toggle Preserve Stock MiSans">
             <input type="checkbox" id="preserve-misans-toggle" />
@@ -228,12 +228,12 @@
         <div class="ios-row">
           <div class="row-copy">
             <div class="row-title-line">
-              <span class="row-title" id="pro-engine-title">FreeType Retina Rasterizer</span>
+              <span class="row-title" id="pro-engine-title">Pixel OLED Rasterizer</span>
               <span class="mini-tag" id="pro-engine-tag">Pro</span>
             </div>
-            <div class="row-sub" id="pro-engine-desc">Zygisk C++20 FreeType stem darkening &amp; light-target hook for crisp OLED Retina ink density (skips system_server &amp; banking apps).</div>
+            <div class="row-sub" id="pro-engine-desc">Zygisk C++20 FreeType autofitter stem darkening &amp; light-target hook for crisp OLED legibility (skips system_server &amp; banking apps).</div>
           </div>
-          <label class="ios-switch" aria-label="Toggle FreeType Retina Rasterizer">
+          <label class="ios-switch" aria-label="Toggle Pixel OLED Rasterizer">
             <input type="checkbox" id="pro-engine-toggle" />
             <span class="ios-slider"></span>
           </label>
@@ -244,8 +244,8 @@
       <div class="ios-group">
         <div class="ios-row">
           <div class="row-copy">
-            <div class="row-title" id="emoji-title">iOS 26.4 Color Emoji</div>
-            <div class="row-sub" id="emoji-desc">GMS &amp; EmojiCompat aware CBDT/CBLC emoji with KernelSU-umount safety.</div>
+            <div class="row-title" id="emoji-title">Pixel Noto Color Emoji</div>
+            <div class="row-sub" id="emoji-desc">Official Google Noto Color Emoji (GMS &amp; EmojiCompat aware) with KernelSU-umount safety.</div>
           </div>
           <label class="ios-switch" aria-label="Toggle Pixel Noto Color Emoji">
             <input type="checkbox" id="emoji-toggle" />
@@ -304,8 +304,8 @@
       <div class="ios-section-header">System &amp; Optical Status</div>
       <dl class="ios-group kv-list">
         <div class="kv-row">
-          <dt>GPOS Tracking (Text / Display)</dt>
-          <dd id="tm-trak">−48 / −26 UPM</dd>
+          <dt>Optical &amp; Roundness</dt>
+          <dd id="tm-optical">opsz 18 / 36 · ROND 0</dd>
         </div>
         <div class="ios-sep"></div>
         <div class="kv-row">
@@ -412,8 +412,8 @@
         </button>
       </div>
 
-      <footer class="footer">
-        PixelType v1.0.0 · HyperOS 1–4 (Android 12–17) · Mystivara Ecosystem
+      <footer class="footer" id="footer-meta">
+        PixelType · Android 12–17 · Mystivara Project
       </footer>
     </section>
   </main>

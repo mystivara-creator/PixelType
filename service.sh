@@ -7,7 +7,7 @@
 #    a lightweight POSIX shell watcher ONLY on unsupported architectures.
 
 MODDIR="${0%/*}"
-PT_RUN_DIR="/dev/.pixeltype"
+PT_RUN_DIR="${PT_RUN_DIR:-/dev/.pixeltype}"
 
 # shellcheck disable=SC1091
 . "$MODDIR/lib/common.sh"
@@ -33,10 +33,11 @@ if [ "$(getprop sys.boot_completed 2>/dev/null)" = "1" ]; then
     _guard_state="healthy"
 fi
 
-_prof=$(pt_conf_get "applied_profile" "pixel_classic")
+_mod_ver=$(pt_module_version "$MODDIR")
+_prof=$(pt_conf_get "applied_profile" "$PT_DEFAULT_PROFILE")
 pt_load_profile "$_prof"
-pt_load_weight_curve "$(pt_conf_get "applied_weight_bias" "0")" "$(pt_conf_get "applied_contrast_mode" "balanced")"
-_rom_curve=$(pt_conf_get "rom_curve" "hyperos_mipro")
+pt_load_weight_curve "$(pt_conf_get "applied_weight_bias" "0")" "$(pt_conf_get "applied_contrast_mode" "$PT_DEFAULT_CONTRAST")"
+_rom_curve=$(pt_conf_get "rom_curve" "aosp_linear")
 pt_load_slots
 
 # Verify mounted stock font slots match PixelType's optical master byte sizes
@@ -94,7 +95,7 @@ if pt_emoji_master_valid "$MODDIR/fonts/PixelType-NotoEmoji.ttf"; then
     if [ "$_want_emoji" = "1" ]; then
         _ewant=$(pt_file_size "$MODDIR/fonts/PixelType-NotoEmoji.ttf")
         _elive=$(pt_file_size /system/fonts/NotoColorEmoji.ttf)
-        if [ "$_ewant" -gt 5242880 ] && [ "$_ewant" = "$_elive" ]; then
+        if [ "$_ewant" -gt 2097152 ] && [ "$_ewant" = "$_elive" ]; then
             _emoji_active="1"
         fi
     fi
@@ -109,9 +110,11 @@ pt_write_state() {
     _w_mode="$1"
     pt_state_write_all \
         "status=$_status" \
+        "version=$_mod_ver" \
         "pro_edition=$_pro_edition" \
         "profile=$PT_PROFILE" \
         "profile_label=$PT_PROFILE_LABEL" \
+        "rond=$PT_ROND" \
         "wdth_text=$PT_WDTH_TEXT" \
         "wdth_disp=$PT_WDTH_DISP" \
         "rom_curve=$_rom_curve" \
@@ -137,7 +140,7 @@ pt_write_state() {
         "gms_emoji_bound=${PT_GMS_EMOJI_BOUND:-0}" \
         "gms_watcher=$_w_mode" \
         "ota_status=$_ota_state" \
-        "optical_engine=gsflex_6axis_rond_opsz_epoll" \
+        "optical_engine=gsflex_opsz_rond_epoll" \
         "bootloop_guard=$_guard_state"
 }
 
@@ -162,8 +165,8 @@ pt_write_fallback_telemetry() {
         printf 'gms_emoji_mounted=%s\n' "${PT_GMS_EMOJI_BOUND:-0}"
         printf 'sync_count=%s\n' "$_sc"
         printf 'last_sync_latency_us=0\n'
-        printf 'active_text_tracking_upm=-48\n'
-        printf 'active_display_tracking_upm=-26\n'
+        printf 'active_profile=%s\n' "$PT_PROFILE"
+        printf 'active_rond=%s\n' "${PT_ROND:-0}"
     } > "$_ttmp" 2>/dev/null && mv "$_ttmp" "$_tfile" 2>/dev/null; then
         chmod 0644 "$_tfile" 2>/dev/null || true
     else

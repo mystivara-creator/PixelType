@@ -87,7 +87,7 @@ html, body {
   min-height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Google Sans Flex Text", sans-serif;
+  font-family: "Google Sans Flex", "Google Sans", system-ui, sans-serif;
   line-height: 1.42;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;

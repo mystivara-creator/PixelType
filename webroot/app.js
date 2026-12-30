@@ -7,6 +7,11 @@
   const ACTION_SCRIPT = "/data/adb/modules/pixeltype/action.sh";
   const VALID_CONTRASTS = ["soft", "balanced", "pixel_native"];
   const VALID_PROFILES = ["pixel_classic", "pixel_expressive", "pixel_rounded"];
+  const PROFILE_ROND = {
+    pixel_classic: 0,
+    pixel_expressive: 50,
+    pixel_rounded: 100,
+  };
   const CONF_KEY_RE = /^[a-z0-9_]+$/;
   const CONF_VAL_RE = /^-?[A-Za-z0-9_.-]+$/;
   const TAB_TITLES = {
@@ -19,9 +24,9 @@
   let wantedProfile = "pixel_classic";
   let appliedBias = 0;
   let wantedBias = 0;
-  let appliedContrast = "balanced";
-  let wantedContrast = "balanced";
-  let romCurve = "hyperos_mipro";
+  let appliedContrast = "pixel_native";
+  let wantedContrast = "pixel_native";
+  let romCurve = "aosp_linear";
   let appliedEmoji = true;
   let wantedEmoji = true;
   let emojiAvailable = false;
@@ -38,7 +43,7 @@
   function execShell(cmd) {
     return new Promise((resolve) => {
       if (typeof ksu !== "undefined" && typeof ksu.exec === "function") {
-        const cbName = "_ct_cb_" + Math.random().toString(36).slice(2);
+        const cbName = "_pt_cb_" + Math.random().toString(36).slice(2);
         window[cbName] = (code, stdout, stderr) => {
           delete window[cbName];
           resolve({ code, out: stdout || "", err: stderr || "" });
@@ -72,36 +77,50 @@
     return Math.max(-60, Math.min(80, Math.round(n / 5) * 5));
   }
 
-  // Exact 1:1 mathematical parity with ct_calc_wght() in lib/font_xml.sh (POSIX integer truncation)
+  // Exact 1:1 mathematical parity with pt_calc_wght_val() in lib/font_xml.sh (POSIX integer truncation)
   function calcWght(slot, curve, bias, contrast) {
     const isAosp = curve === "aosp_linear";
     const b = Math.max(-60, Math.min(80, parseInt(bias, 10) || 0));
 
     const aospBase = {
-      100: 160, 200: 240, 300: 320, 350: 380, 400: 400,
-      500: 500, 600: 570, 700: 650, 800: 740, 900: 830, 950: 900,
+      100: 100, 200: 200, 300: 300, 350: 350, 400: 400,
+      500: 500, 600: 600, 700: 700, 800: 800, 900: 900,
     };
     const hosBase = {
-      100: 170, 200: 250, 300: 340, 350: 400, 400: 400,
-      500: 485, 600: 535, 700: 550, 800: 650, 900: 740, 950: 830,
+      100: 150, 200: 220, 300: 320, 350: 400, 400: 400,
+      500: 500, 600: 560, 700: 600, 800: 700, 900: 800,
     };
     const base = (isAosp ? aospBase : hosBase)[slot] ?? slot;
 
     let cdelta = 0;
-    if (contrast === "soft") {
-      if (slot === 600) cdelta = -25;
-      else if (slot === 700) cdelta = -30;
-      else if (slot === 800) cdelta = -35;
-      else if (slot === 900) cdelta = -30;
-    } else if (contrast === "pixel_native") {
-      if (slot === 600) cdelta = 25;
-      else if (slot === 700) cdelta = 45;
-      else if (slot === 800) cdelta = 45;
-      else if (slot === 900) cdelta = 40;
+    if (isAosp) {
+      if (contrast === "soft") {
+        if (slot === 600) cdelta = -40;
+        else if (slot === 700) cdelta = -60;
+        else if (slot === 800) cdelta = -70;
+        else if (slot === 900) cdelta = -60;
+      } else if (contrast === "balanced") {
+        if (slot === 600) cdelta = -20;
+        else if (slot === 700) cdelta = -30;
+        else if (slot === 800) cdelta = -35;
+        else if (slot === 900) cdelta = -30;
+      }
+    } else {
+      if (contrast === "soft") {
+        if (slot === 600) cdelta = -25;
+        else if (slot === 700) cdelta = -30;
+        else if (slot === 800) cdelta = -35;
+        else if (slot === 900) cdelta = -30;
+      } else if (contrast === "pixel_native") {
+        if (slot === 600) cdelta = 25;
+        else if (slot === 700) cdelta = 50;
+        else if (slot === 800) cdelta = 50;
+        else if (slot === 900) cdelta = 50;
+      }
     }
 
     let bdelta;
-    if (slot === 100 || slot === 200 || slot === 900 || slot === 950) {
+    if (slot === 100 || slot === 200 || slot === 900) {
       bdelta = Math.trunc(b / 2);
     } else if (slot === 300 || slot === 800) {
       bdelta = Math.trunc((b * 3) / 4);
@@ -109,14 +128,14 @@
       bdelta = b;
     }
 
-    return Math.max(100, Math.min(950, base + cdelta + bdelta));
+    return Math.max(100, Math.min(900, base + cdelta + bdelta));
   }
 
   function computeCurveWeights(curve, bias, contrast) {
     const b = clampBias(bias);
     const isAosp = curve === "aosp_linear";
-    // On HyperOS, mipro-demibold maps to slot 700 (550) and mipro-semibold maps to slot 800 (650);
-    // on AOSP, standard UI headers/bold map to slots 600 (570) and 700 (650).
+    // On HyperOS, mipro-demibold maps to slot 700 and mipro-semibold maps to slot 800;
+    // on AOSP/Pixel, standard UI headers/bold map 1:1 to slots 600 and 700.
     return {
       w400: calcWght(400, curve, b, contrast),
       w500: calcWght(500, curve, b, contrast),
@@ -174,7 +193,7 @@
       refreshTelemetryOnly();
     }
     try {
-      sessionStorage.setItem("ct_active_tab", tabId);
+      sessionStorage.setItem("pt_active_tab", tabId);
     } catch (_) {}
   }
 
@@ -331,16 +350,23 @@
 
   function updateLiveSpecimen() {
     const w = computeCurveWeights(romCurve, wantedBias, wantedContrast);
+    const rond = PROFILE_ROND[wantedProfile] ?? 0;
+    const clockEl = document.getElementById("specimen-clock");
     const bodyEl = document.getElementById("specimen-body");
     const subEl = document.getElementById("specimen-subhead");
     const headEl = document.getElementById("specimen-header");
     const metaEl = document.getElementById("specimen-meta-curve");
+    const axisEl = document.getElementById("specimen-meta-axis");
 
-    if (bodyEl) bodyEl.style.fontVariationSettings = `"wght" ${w.w400}`;
-    if (subEl) subEl.style.fontVariationSettings = `"wght" ${w.w500}`;
-    if (headEl) headEl.style.fontVariationSettings = `"wght" ${w.w700}`;
+    if (clockEl) clockEl.style.fontVariationSettings = `"wght" ${w.w700}, "ROND" ${rond}`;
+    if (bodyEl) bodyEl.style.fontVariationSettings = `"wght" ${w.w400}, "ROND" ${rond}`;
+    if (subEl) subEl.style.fontVariationSettings = `"wght" ${w.w500}, "ROND" ${rond}`;
+    if (headEl) headEl.style.fontVariationSettings = `"wght" ${w.w700}, "ROND" ${rond}`;
     if (metaEl) {
       metaEl.textContent = `Body ${w.w400} · Medium ${w.w500} · Header ${w.w600} · Bold ${w.w700}`;
+    }
+    if (axisEl) {
+      axisEl.textContent = `opsz 18/36 · ROND ${rond}`;
     }
 
     const biasChip = document.getElementById("bias-value");
@@ -410,9 +436,11 @@
     const sc = parseInt(tm.sync_count || "0", 10);
     document.getElementById("tm-syncs").textContent = `${sc} ${sc === 1 ? "sync" : "syncs"}`;
 
-    const tTrak = tm.active_text_tracking_upm || "-48";
-    const dTrak = tm.active_display_tracking_upm || "-26";
-    document.getElementById("tm-trak").textContent = `${tTrak} / ${dTrak} UPM`;
+    const activeRond = tm.active_rond ?? st.rond ?? String(PROFILE_ROND[appliedProfile] ?? 0);
+    const opticalEl = document.getElementById("tm-optical");
+    if (opticalEl) {
+      opticalEl.textContent = `opsz 18 / 36 · ROND ${activeRond}`;
+    }
 
     return { gl, ge };
   }
@@ -519,7 +547,7 @@
       gmsToggle.checked = true;
       biasSlider.value = "0";
       selectProfileRow("pixel_classic");
-      selectContrast("balanced");
+      selectContrast("pixel_native");
       updateLiveSpecimen();
       renderLiveTelemetry(
         {
@@ -533,17 +561,17 @@
           gms_emoji_mounted: "4",
           sync_count: "3",
           last_sync_latency_us: "840",
-          active_text_tracking_upm: "-48",
-          active_display_tracking_upm: "-26",
+          active_profile: "pixel_classic",
+          active_rond: "0",
         },
         {}
       );
       document.getElementById("kv-profile").textContent = "Pixel Classic";
-      document.getElementById("kv-curve").textContent = "HyperOS Auto · Bias 0 · Balanced";
-      document.getElementById("kv-flex").textContent = "RobotoFlex (opsz 17→28 · FV)";
+      document.getElementById("kv-curve").textContent = "Pixel Linear · Bias 0 · Pixel Native";
+      document.getElementById("kv-flex").textContent = "RobotoFlex (opsz 14→48)";
       document.getElementById("kv-slots").textContent = "Roboto · Static · Flex";
-      document.getElementById("kv-misans").textContent = "Active (CJK: MiSansTCVF)";
-      document.getElementById("kv-emoji").textContent = "Active (iOS 26.4 · 4 GMS bound)";
+      document.getElementById("kv-misans").textContent = "System Default";
+      document.getElementById("kv-emoji").textContent = "Active (Pixel Noto · 4 GMS bound)";
       document.getElementById("kv-xml").textContent = "font_fallback.xml";
       document.getElementById("kv-guard").textContent = "Healthy · OTA Synced";
       return;
@@ -552,6 +580,11 @@
     const st = parseProps(stRes.out);
     const cf = parseProps(cfRes.out);
     const tm = parseProps(tmRes.out);
+
+    const footerEl = document.getElementById("footer-meta");
+    if (footerEl && st.version) {
+      footerEl.textContent = `PixelType ${st.version} · Android 12–17 · Mystivara Project`;
+    }
 
     const isActive = st.status === "active";
     const isPendingReboot = st.status === "pending_reboot";
@@ -573,15 +606,15 @@
       : (VALID_PROFILES.includes(st.profile) ? st.profile : "pixel_classic");
     selectProfileRow(wantedProfile);
 
-    romCurve = st.rom_curve || cf.rom_curve || "hyperos_mipro";
+    romCurve = st.rom_curve || cf.rom_curve || "aosp_linear";
     wantedBias = clampBias(cf.weight_bias !== undefined ? cf.weight_bias : st.weight_bias);
     appliedBias = clampBias(cf.applied_weight_bias !== undefined ? cf.applied_weight_bias : st.weight_bias);
     wantedContrast = VALID_CONTRASTS.includes(cf.contrast_mode)
       ? cf.contrast_mode
-      : (VALID_CONTRASTS.includes(st.contrast_mode) ? st.contrast_mode : "balanced");
+      : (VALID_CONTRASTS.includes(st.contrast_mode) ? st.contrast_mode : "pixel_native");
     appliedContrast = VALID_CONTRASTS.includes(cf.applied_contrast_mode)
       ? cf.applied_contrast_mode
-      : (VALID_CONTRASTS.includes(st.contrast_mode) ? st.contrast_mode : "balanced");
+      : (VALID_CONTRASTS.includes(st.contrast_mode) ? st.contrast_mode : "pixel_native");
 
     biasSlider.value = String(wantedBias);
     selectContrast(wantedContrast);
@@ -597,7 +630,7 @@
     emojiToggle.disabled = !emojiAvailable;
     emojiToggle.checked = emojiAvailable && wantedEmoji;
     if (!emojiAvailable) {
-      document.getElementById("emoji-title").textContent = "iOS 26.4 Color Emoji (Lite)";
+      document.getElementById("emoji-title").textContent = "Pixel Noto Color Emoji (Lite)";
       document.getElementById("emoji-desc").textContent =
         "Flash PixelType-Full.zip to enable Pixel Noto Color Emoji.";
     }
@@ -633,21 +666,21 @@
       if (!proAvailable) {
         document.getElementById("pro-engine-tag").textContent = "Pro Only";
         document.getElementById("pro-engine-desc").textContent =
-          "Flash PixelType-Pro.zip (Zygisk ARM64) to enable FreeType Retina stem darkening.";
+          "Flash PixelType-Pro.zip (Zygisk ARM64) to enable Pixel OLED autofitter stem darkening.";
       } else {
         document.getElementById("pro-engine-tag").textContent = "Active";
       }
     }
 
     const { gl, ge } = renderLiveTelemetry(tm, st);
-    const curveTag = romCurve === "aosp_linear" ? "AOSP Linear" : "HyperOS Auto";
+    const curveTag = romCurve === "aosp_linear" ? "Pixel Linear" : "HyperOS Auto";
     const appliedBiasTag = appliedBias > 0 ? `+${appliedBias}` : `${appliedBias}`;
 
     document.getElementById("kv-profile").textContent = st.profile_label || appliedProfile;
     document.getElementById("kv-curve").textContent =
       `${curveTag} · Bias ${appliedBiasTag} · ${st.contrast_label || appliedContrast}`;
     document.getElementById("kv-flex").textContent = st.slot_flex
-      ? `${st.slot_flex.replace(".ttf", "")} (opsz 17→28 · FV)`
+      ? `${st.slot_flex.replace(".ttf", "")} (opsz 14→48)`
       : "Shared Text Slot";
     document.getElementById("kv-slots").textContent =
       st.slot_text && st.slot_disp
@@ -794,15 +827,16 @@
       });
     });
 
-    // Optical Width Profile Checkmark Rows
+    // Google Sans Flex ROND Profile Checkmark Rows
     document.querySelectorAll(".ios-check-row").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const next = btn.dataset.profile;
         if (!VALID_PROFILES.includes(next) || next === wantedProfile) return;
         wantedProfile = next;
         selectProfileRow(next);
+        updateLiveSpecimen();
         const res = await writeConfKey("profile", next);
-        if (res.code > 0) showToast("Failed to save Optical Profile", true);
+        if (res.code > 0) showToast("Failed to save ROND Profile", true);
         updateRebootBanner();
       });
     });
@@ -1027,7 +1061,7 @@
             showToast("Failed to save Pro engine setting", true);
             return;
           }
-          showToast(next ? "FreeType Retina ON · Restart apps to apply" : "FreeType Retina OFF · Restart apps to apply");
+          showToast(next ? "Pixel OLED Rasterizer ON · Restart apps to apply" : "Pixel OLED Rasterizer OFF · Restart apps to apply");
         } finally {
           proToggle.disabled = false;
         }
@@ -1037,7 +1071,7 @@
     // Tinted Solid Surfaces Accessibility Toggle
     const glassToggle = document.getElementById("reduced-glass-toggle");
     try {
-      const saved = localStorage.getItem("ct_reduced_glass") === "1";
+      const saved = localStorage.getItem("pt_reduced_glass") === "1";
       glassToggle.checked = saved;
       document.body.classList.toggle("reduced-glass", saved);
     } catch (_) {}
@@ -1045,7 +1079,7 @@
       const on = glassToggle.checked;
       document.body.classList.toggle("reduced-glass", on);
       try {
-        localStorage.setItem("ct_reduced_glass", on ? "1" : "0");
+        localStorage.setItem("pt_reduced_glass", on ? "1" : "0");
       } catch (_) {}
       showToast(on ? "Tinted solid surfaces enabled" : "Liquid Glass enabled");
     });
@@ -1064,7 +1098,7 @@
 
     // Restore last tab in session
     try {
-      const lastTab = sessionStorage.getItem("ct_active_tab");
+      const lastTab = sessionStorage.getItem("pt_active_tab");
       if (lastTab && TAB_TITLES[lastTab]) switchTab(lastTab);
     } catch (_) {}
   }

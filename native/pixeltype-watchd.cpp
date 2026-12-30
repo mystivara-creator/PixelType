@@ -40,13 +40,16 @@
 #define MNT_DETACH 2
 #endif
 
+#ifndef PIXELTYPE_VERSION
+#define PIXELTYPE_VERSION "1.0.0"
+#endif
+
 namespace {
 
 constexpr int kDebounceMs = 250;
 constexpr int kRecoveryBackoffMs[] = {1000, 3000, 10000};
 constexpr int kRecoveryStepCount = 3;
-constexpr int kTextTrackingUpm = -48;
-constexpr int kDisplayTrackingUpm = -26;
+constexpr int64_t kMinEmojiSizeBytes = 2097152;
 constexpr char kSelinuxSystemFile[] = "u:object_r:system_file:s0";
 
 struct Config {
@@ -55,6 +58,7 @@ struct Config {
     std::string rundir = "/dev/.pixeltype";
     std::string data_fonts_root = "/data/fonts/files";
     std::string gms_files_root = "/data/data/com.google.android.gms/files";
+    std::string fbe_marker = "/sdcard/Android";
     bool oneshot = false;
     bool skip_fbe_wait = false;
 };
@@ -327,8 +331,8 @@ std::unordered_set<std::string> load_active_mounts(const Config& cfg) {
     return mounts;
 }
 
-bool valid_apple_emoji_master(const std::string& path) {
-    if (file_size(path) <= 5242880) return false;
+bool valid_emoji_master(const std::string& path) {
+    if (file_size(path) <= kMinEmojiSizeBytes) return false;
     int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) return false;
     unsigned char magic[4] = {0, 0, 0, 0};
@@ -548,7 +552,7 @@ SyncStats perform_sync(const Config& cfg) {
     std::string emoji_src;
     if (want_emoji) {
         const std::string master = fdir + "PixelType-NotoEmoji.ttf";
-        if (valid_apple_emoji_master(master)) {
+        if (valid_emoji_master(master)) {
             prepare_font_source(master);
             emoji_src = master;
             const std::string sys_emoji = "/system/fonts/NotoColorEmoji.ttf";
@@ -761,12 +765,31 @@ private:
     std::unordered_map<std::string, WatchEntry> path_to_watch_;
 };
 
+std::string rond_for_profile(std::string_view profile) {
+    if (profile == "pixel_expressive") return "50";
+    if (profile == "pixel_rounded") return "100";
+    return "0";
+}
+
 void write_telemetry(const Config& cfg, const SyncStats& stats, uint64_t sync_count,
                      bool watch_healthy, uint64_t watch_recoveries) {
     const int rss_kb = read_self_rss_kb();
     const int priv_kb = read_self_private_kb();
+    const std::string state_path = cfg.datadir + "/state.prop";
+    const std::string conf_path = cfg.datadir + "/config.conf";
+    std::string active_profile = read_prop_value(state_path, "profile", "");
+    if (active_profile.empty()) {
+        active_profile = read_prop_value(conf_path, "applied_profile", "");
+    }
+    if (active_profile.empty()) {
+        active_profile = read_prop_value(conf_path, "profile", "pixel_classic");
+    }
+    std::string active_rond = read_prop_value(state_path, "rond", "");
+    if (active_rond.empty()) {
+        active_rond = rond_for_profile(active_profile);
+    }
     std::string out;
-    out.reserve(416);
+    out.reserve(448);
     out += "daemon_mode=native-epoll\n";
     out += "daemon_pid=" + std::to_string(::getpid()) + "\n";
     out += "daemon_rss_kb=" + std::to_string(rss_kb) + "\n";
@@ -777,8 +800,8 @@ void write_telemetry(const Config& cfg, const SyncStats& stats, uint64_t sync_co
     out += "gms_emoji_mounted=" + std::to_string(stats.gms_emoji_mounted) + "\n";
     out += "sync_count=" + std::to_string(sync_count) + "\n";
     out += "last_sync_latency_us=" + std::to_string(stats.latency_us) + "\n";
-    out += "active_text_tracking_upm=" + std::to_string(kTextTrackingUpm) + "\n";
-    out += "active_display_tracking_upm=" + std::to_string(kDisplayTrackingUpm) + "\n";
+    out += "active_profile=" + active_profile + "\n";
+    out += "active_rond=" + active_rond + "\n";
     (void)write_file_atomic(cfg.rundir + "/telemetry.prop", out, 0644);
 }
 
@@ -817,15 +840,17 @@ bool parse_args(int argc, char** argv, Config& cfg) {
             cfg.data_fonts_root = argv[++i];
         } else if (arg == "--gms-files" && i + 1 < argc) {
             cfg.gms_files_root = argv[++i];
+        } else if (arg == "--fbe-marker" && i + 1 < argc) {
+            cfg.fbe_marker = argv[++i];
         } else if (arg == "--oneshot") {
             cfg.oneshot = true;
         } else if (arg == "--no-fbe-wait") {
             cfg.skip_fbe_wait = true;
         } else if (arg == "--version") {
-            std::puts("pixeltype-watchd 1.0.0");
+            std::puts("pixeltype-watchd " PIXELTYPE_VERSION);
             return false;
         } else if (arg == "--help") {
-            std::puts("Usage: pixeltype-watchd [--moddir PATH] [--datadir PATH] [--rundir PATH] [--oneshot] [--no-fbe-wait]");
+            std::puts("Usage: pixeltype-watchd [--moddir PATH] [--datadir PATH] [--rundir PATH] [--fbe-marker PATH] [--oneshot] [--no-fbe-wait]");
             return false;
         }
     }
@@ -906,10 +931,10 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // FBE-safe startup wait until Credential-Encrypted user storage (/sdcard/Android) unlocks.
+    // FBE-safe startup wait until Credential-Encrypted user storage unlocks.
     // Uses epoll_wait on signalfd so SIGTERM/SIGINT shuts down instantaneously (< 1 ms).
     if (!cfg.skip_fbe_wait) {
-        for (int wait_i = 0; wait_i < 90 && !dir_exists("/sdcard/Android"); ++wait_i) {
+        for (int wait_i = 0; wait_i < 90 && !dir_exists(cfg.fbe_marker); ++wait_i) {
             if (module_disabled_or_removed(cfg)) {
                 ::close(epfd); ::close(tfd_recovery); ::close(tfd_debounce); ::close(ifd); ::close(sfd);
                 cleanup_rundir(cfg, lock_fd);

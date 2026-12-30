@@ -119,7 +119,7 @@ pt_sync_stock_slots() {
     fi
 
     if [ "${PT_PRESERVE_MISANS:-0}" != "1" ]; then
-        # Prefer avar-calibrated PixelType-GSFlex-MiSans.ttf (maps Xiaomi wght=330 -> Apple Regular 400)
+        # Prefer avar-calibrated PixelType-GSFlex-MiSans.ttf (maps Xiaomi wght=330 -> Pixel Regular 400)
         # so HyperOS MiSans mode matches Default mode weight 1:1 while preserving smooth weight slider.
         _misans_src="$_src_fonts/PixelType-GSFlex-MiSans.ttf"
         [ -f "$_misans_src" ] || _misans_src="$_src_fonts/PixelType-GSFlex-Text.ttf"

@@ -12,7 +12,7 @@ System-wide **Google Sans Flex** (Pixel Android 16 Material 3 Expressive, SIL OF
 - **3 Editions:**
   - **Lite** — Google Sans Flex Dual-Optical + `pixeltype-watchd` (~228 KB RAM native C++20 `epoll` daemon) + Bootloop Guard.
   - **Full** — Lite + latest official **Pixel Noto Color Emoji**.
-  - **Pro** — Full + **Zygisk FreeType Retina Rasterizer** (`zygisk/arm64-v8a.so`, built on official `topjohnwu/zygisk.hpp` + native `pltHookRegister` for FreeType stem darkening & `FT_LOAD_TARGET_LIGHT`).
+  - **Pro** — Full + **Zygisk Pixel OLED Rasterizer** (`zygisk/arm64-v8a.so`, built on official `topjohnwu/zygisk.hpp` + native `pltHookRegister` for TrueType autofitter stem darkening & `FT_LOAD_TARGET_LIGHT`).
 - **HyperOS 3 Ready** — Preserves stock MiSans option (`Preserve Stock MiSans`), syncs HyperOS MiSans weight slider, and protects CJK fallback (`MiSansTCVF.ttf`) with zero tofu.
 
 ## License

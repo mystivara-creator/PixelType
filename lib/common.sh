@@ -135,3 +135,15 @@ pt_get_fingerprint() {
         getprop ro.build.fingerprint 2>/dev/null || true
     fi
 }
+
+pt_module_version() {
+    _mprop="${1:-}/module.prop"
+    if [ -r "$_mprop" ]; then
+        _mv=$(awk -F= '$1=="version"{print $2;exit}' "$_mprop" 2>/dev/null || true)
+        if [ -n "$_mv" ]; then
+            printf '%s\n' "$_mv"
+            return 0
+        fi
+    fi
+    printf 'unknown\n'
+}

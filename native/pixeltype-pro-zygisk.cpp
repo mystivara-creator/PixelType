@@ -1,12 +1,12 @@
-// PixelType Pro — Native Zygisk C++20 PixelType Retina Rasterizer Hook (ARM64 / Android 12–17)
+// PixelType Pro — Native Zygisk C++20 Pixel OLED Rasterizer Hook (ARM64 / Android 12–17)
 //
 // Uses Zygisk API v4's native `pltHookRegister` / `pltHookCommit` (100% Bionic / Android 12–17
 // RELR-safe, zero manual ELF PT_DYNAMIC parsing) on /system/lib64/libhwui.so to:
 //   1. Hook `FT_New_Memory_Face(FT_Library library, ...)` (public FreeType ABI — zero private
-//      struct dereferencing) to enable native Apple/Adobe stem darkening (`no-stem-darkening = 0`
-//      + Retina `darken-params`) via `FT_Property_Set`.
+//      struct dereferencing) to enable subtle OLED TrueType autofitter stem darkening
+//      (`no-stem-darkening = 0` + `darken-params`) via `FT_Property_Set`.
 //   2. Hook `FT_Load_Glyph` to upgrade standard grayscale hinting (`FT_LOAD_TARGET_NORMAL`) to
-//      `FT_LOAD_TARGET_LIGHT`, preserving exact Apple horizontal advances & GPOS kerning.
+//      `FT_LOAD_TARGET_LIGHT`, preserving Google Sans Flex's native horizontal advances & kerning.
 //
 // Strictly skips system_server, denylisted/banking apps, root managers, and isolated sandboxes.
 
@@ -28,43 +28,16 @@
 
 namespace pixeltype_pro {
 
-constexpr float kMinOpsz = 17.0f;
-constexpr float kMaxOpsz = 28.0f;
+constexpr char kConfigPath[] = "/data/adb/pixeltype/config.conf";
 
-// FreeType darken-params: 4 pairs of (ppem_x1000, darken_amount_x1000) calibrated for Retina OLED
-constexpr int32_t kRetinaDarkenParams[8] = {
-    500,  260,  // <= 10pt: +0.26 stem density
-    1000, 220,  // 14–17pt body: +0.22 (matches Pixel Material 3 Retina ink)
-    1667, 160,  // 20–22pt subhead: +0.16
-    2333, 0,    // >= 28pt display: 0 (pure crisp Apple Display outlines)
+// FreeType autofitter darken-params: 4 pairs of (ppem_x1000, darken_amount_x1000).
+// Subtle OLED stem darkening tuned for Google Sans Flex TrueType outlines.
+constexpr int32_t kPixelOledDarkenParams[8] = {
+    500,  180,  // <= 10pt: +0.18 subtle small-size legibility
+    1000, 140,  // 14–18pt body: +0.14 crisp Pixel OLED body
+    1667, 90,   // 22–28pt subhead: +0.09
+    2333, 0,    // >= 36pt display: 0 (pure Google Sans Flex Display outlines)
 };
-
-constexpr float compute_apple_opsz(float pt) {
-    if (pt <= kMinOpsz) return kMinOpsz;
-    if (pt >= kMaxOpsz) return kMaxOpsz;
-    return pt;
-}
-
-constexpr float compute_apple_tracking_em(float pt) {
-    if (pt <= 10.0f) return 0.012f;
-    if (pt <= 13.0f) {
-        const float t = (pt - 10.0f) / 3.0f;
-        return 0.012f + t * (-0.0061f - 0.012f);
-    }
-    if (pt <= 17.0f) {
-        const float t = (pt - 13.0f) / 4.0f;
-        return -0.0061f + t * (-0.0253f - (-0.0061f));
-    }
-    if (pt <= 20.0f) {
-        const float t = (pt - 17.0f) / 3.0f;
-        return -0.0253f + t * (-0.0225f - (-0.0253f));
-    }
-    if (pt <= 28.0f) {
-        const float t = (pt - 20.0f) / 8.0f;
-        return -0.0225f + t * (0.0128f - (-0.0225f));
-    }
-    return 0.0128f;
-}
 
 inline bool should_skip_process(std::string_view proc) {
     if (proc.empty()) return true;
@@ -72,7 +45,9 @@ inline bool should_skip_process(std::string_view proc) {
     if (proc.find("isolated") != std::string_view::npos) return true;
     if (proc.find("magisk") != std::string_view::npos ||
         proc.find("ksunext") != std::string_view::npos ||
-        proc.find("kernelsu") != std::string_view::npos) {
+        proc.find("kernelsu") != std::string_view::npos ||
+        proc.find("apatch") != std::string_view::npos ||
+        proc.find("bmax.ap") != std::string_view::npos) {
         return true;
     }
     return false;
@@ -104,7 +79,7 @@ void* g_orig_ft_load_glyph = nullptr;
 std::atomic<FT_Property_Set_Fn> g_ft_property_set{nullptr};
 std::atomic<void*> g_configured_library{nullptr};
 
-void configure_freetype_retina_stem_darkening(FT_Library lib) {
+void configure_freetype_oled_stem_darkening(FT_Library lib) {
     if (!lib) return;
     if (g_configured_library.load(std::memory_order_acquire) == lib) return;
 
@@ -112,16 +87,14 @@ void configure_freetype_retina_stem_darkening(FT_Library lib) {
     if (prop_set) {
         const FT_Bool no_darkening = 0;
         (void)prop_set(lib, "autofitter", "no-stem-darkening", &no_darkening);
-        (void)prop_set(lib, "autofitter", "darken-params", kRetinaDarkenParams);
-        (void)prop_set(lib, "cff", "no-stem-darkening", &no_darkening);
-        (void)prop_set(lib, "cff", "darken-params", kRetinaDarkenParams);
+        (void)prop_set(lib, "autofitter", "darken-params", kPixelOledDarkenParams);
     }
     g_configured_library.store(lib, std::memory_order_release);
 }
 
 FT_Error hooked_ft_new_memory_face(FT_Library library, const FT_Byte* file_base,
                                    FT_Long file_size, FT_Long face_index, void** aface) {
-    configure_freetype_retina_stem_darkening(library);
+    configure_freetype_oled_stem_darkening(library);
     auto orig = reinterpret_cast<FT_New_Memory_Face_Fn>(g_orig_ft_new_memory_face);
     return orig ? orig(library, file_base, file_size, face_index, aface) : -1;
 }
@@ -136,7 +109,7 @@ FT_Error hooked_ft_load_glyph(void* raw_face, FT_UInt glyph_index, FT_Int32 load
 }
 
 bool pro_engine_enabled_in_config() {
-    int fd = ::open("/data/adb/pixeltype/config.conf", O_RDONLY | O_CLOEXEC);
+    int fd = ::open(kConfigPath, O_RDONLY | O_CLOEXEC);
     if (fd < 0) return true;
     char buf[2048];
     ssize_t n = ::read(fd, buf, sizeof(buf) - 1);
@@ -230,22 +203,17 @@ REGISTER_ZYGISK_MODULE(pixeltype_pro::PixelTypeProModule)
 
 #if defined(PIXELTYPE_PRO_HOST_TEST)
 #include <cassert>
-#include <cmath>
 #include <cstdio>
 
 int main() {
     using namespace pixeltype_pro;
-    assert(compute_apple_opsz(12.0f) == 17.0f);
-    assert(compute_apple_opsz(21.0f) == 21.0f);
-    assert(compute_apple_opsz(34.0f) == 28.0f);
-    assert(compute_apple_tracking_em(10.0f) > 0.0f);
-    assert(compute_apple_tracking_em(17.0f) < -0.02f);
-    assert(compute_apple_tracking_em(28.0f) > 0.0f);
-    assert(kRetinaDarkenParams[1] > kRetinaDarkenParams[3]);
-    assert(kRetinaDarkenParams[3] > kRetinaDarkenParams[5]);
-    assert(kRetinaDarkenParams[7] == 0);
+    assert(kPixelOledDarkenParams[1] > kPixelOledDarkenParams[3]);
+    assert(kPixelOledDarkenParams[3] > kPixelOledDarkenParams[5]);
+    assert(kPixelOledDarkenParams[5] > kPixelOledDarkenParams[7]);
+    assert(kPixelOledDarkenParams[7] == 0);
     assert(should_skip_process("system_server"));
     assert(should_skip_process("com.rifsxd.ksunext"));
+    assert(should_skip_process("me.bmax.apatch"));
     assert(should_skip_process("com.app:isolated0"));
     assert(!should_skip_process("com.android.settings"));
     assert(!should_skip_process("org.telegram.messenger"));

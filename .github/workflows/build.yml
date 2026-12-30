@@ -25,7 +25,7 @@ jobs:
           MOD_CODE=$(awk -F= '$1=="versionCode"{print $2}' module.prop)
           UPD_VER=$(jq -r '.version' update.json)
           UPD_CODE=$(jq -r '.versionCode' update.json)
-          CPP_VER=$(grep -oE 'pixeltype-watchd [0-9]+\.[0-9]+\.[0-9]+' native/pixeltype-watchd.cpp | awk '{print $2}')
+          CPP_VER=$(grep -oE '#define PIXELTYPE_VERSION "[0-9]+\.[0-9]+\.[0-9]+"' native/pixeltype-watchd.cpp | cut -d'"' -f2)
           echo "module.prop=$MOD_VER ($MOD_CODE) | update.json=$UPD_VER ($UPD_CODE) | watchd=v$CPP_VER"
           test "$MOD_VER" = "$UPD_VER"
           test "$MOD_CODE" = "$UPD_CODE"
@@ -46,8 +46,9 @@ jobs:
           echo "Using Android NDK: $NDK_ROOT"
           CXX="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang++"
           test -x "$CXX"
+          MOD_VER=$(awk -F= '$1=="version"{sub(/^v/,"",$2);print $2}' module.prop)
           mkdir -p bin zygisk
-          "$CXX" -O2 -std=c++20 -fno-exceptions -fno-rtti \
+          "$CXX" -O2 -std=c++20 -DPIXELTYPE_VERSION="\"${MOD_VER}\"" -fno-exceptions -fno-rtti \
             -ffunction-sections -fdata-sections -Wl,--gc-sections \
             -static-libstdc++ -Wall -Wextra -Werror -s \
             native/pixeltype-watchd.cpp -o bin/pixeltype-watchd

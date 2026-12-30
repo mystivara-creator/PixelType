@@ -21,7 +21,7 @@ pt_export_diag() {
     mkdir -p "$(dirname "$_out")" 2>/dev/null || true
 
     _ts=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "unknown")
-    _mod_ver=$(awk -F= '$1=="version"{print $2;exit}' "$MODDIR/module.prop" 2>/dev/null || echo "unknown")
+    _mod_ver=$(pt_module_version "$MODDIR")
     _arch=$(uname -m 2>/dev/null || echo "unknown")
     _abi=""
     _model=""

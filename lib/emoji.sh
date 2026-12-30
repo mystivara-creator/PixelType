@@ -6,9 +6,9 @@
 pt_emoji_master_valid() {
     _ef="$1"
     [ -f "$_ef" ] || return 1
-    # Apple Color Emoji CBDT/CBLC binary is > 5 MB and starts with valid TrueType sfnt (00 01 00 00)
+    # Official Pixel Noto Color Emoji CBDT/CBLC binary is > 2 MB with valid TrueType sfnt (00 01 00 00)
     _sz=$(pt_file_size "$_ef")
-    [ "$_sz" -gt 5242880 ] || return 1
+    [ "$_sz" -gt 2097152 ] || return 1
     if command -v od >/dev/null 2>&1; then
         _magic=$(od -An -tx1 -N4 "$_ef" 2>/dev/null | tr -d ' \n\r')
         [ "$_magic" = "00010000" ] || return 1

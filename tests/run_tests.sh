@@ -144,14 +144,16 @@ assert_grep 'PixelType Dual-Optical' "$TMP_DIR/font_fallback.xml" "Contains Pixe
 assert_grep 'weight="400" style="normal">Roboto-Regular\.ttf' "$TMP_DIR/font_fallback.xml" "Body 400 routed to Text slot"
 assert_not_grep 'style="italic">Roboto-Regular\.ttf' "$TMP_DIR/font_fallback.xml" "Omitted fake upright italic on HyperOS 3/4 so Minikin synthesizes true oblique italics"
 assert_grep 'weight="400" style="normal">RobotoFlex-Regular\.ttf' "$TMP_DIR/font_fallback.xml" "roboto-flex routed to dedicated continuous-opsz Flex slot"
-assert_grep 'tag="opsz" stylevalue="17"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares continuous opsz=17 for Body weights"
-assert_grep 'tag="opsz" stylevalue="21"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares graduated opsz=21 for Semi-Display (600)"
-assert_grep 'tag="opsz" stylevalue="24"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares graduated opsz=24 for Title2 (700)"
-assert_grep 'tag="opsz" stylevalue="28"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares continuous opsz=28 for Display weights"
+assert_grep 'tag="opsz" stylevalue="18"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares continuous opsz=18 for Body/Medium weights"
+assert_grep 'tag="opsz" stylevalue="24"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares graduated opsz=24 for Title (600)"
+assert_grep 'tag="opsz" stylevalue="28"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares graduated opsz=28 for Headline (700)"
+assert_grep 'tag="opsz" stylevalue="36"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares continuous opsz=36 for Display weights"
+assert_grep 'tag="opsz" stylevalue="44"' "$TMP_DIR/font_fallback.xml" "roboto-flex declares continuous opsz=44 for Hero weights"
 assert_grep 'weight="600" style="normal">RobotoStatic-Regular\.ttf' "$TMP_DIR/font_fallback.xml" "Header 600 routed to Display slot"
 assert_not_grep 'supportedAxes="wght,ital"' "$TMP_DIR/font_fallback.xml" "Eliminated duplicate Roboto-Regular fallback overwrite"
-assert_grep 'tag="wght" stylevalue="550"' "$TMP_DIR/font_fallback.xml" "Harmonized mipro-demibold (700) to wght=550"
-assert_grep 'tag="wght" stylevalue="650"' "$TMP_DIR/font_fallback.xml" "Harmonized mipro-semibold (800) to wght=650"
+assert_grep 'tag="wght" stylevalue="650"' "$TMP_DIR/font_fallback.xml" "Harmonized mipro-demibold (700) to wght=650 (pixel_native)"
+assert_grep 'tag="wght" stylevalue="750"' "$TMP_DIR/font_fallback.xml" "Harmonized mipro-semibold (800) to wght=750 (pixel_native)"
+assert_not_grep 'weight="950"' "$TMP_DIR/font_fallback.xml" "No out-of-range weight=950 (Google Sans Flex max is 900)"
 assert_grep 'MiSansTCVF\.ttf' "$TMP_DIR/font_fallback.xml" "Redirected zh-Hans CJK fallback to MiSansTCVF.ttf (zero tofu!)"
 assert_not_grep 'MiSansVF\.ttf' "$TMP_DIR/font_fallback.xml" "Removed MiSansVF.ttf from zh-Hans when MiSans slider active"
 assert_grep 'MiSansArabicVF\.ttf' "$TMP_DIR/font_fallback.xml" "Preserved Arabic fallback"
@@ -301,14 +303,27 @@ else
 fi
 
 printf '=== Test 5: Dynamic Weight Curve Engine & Universal GMS App Fonts ===\n'
-# 5a. Dynamic Weight Curve math: HyperOS vs AOSP auto-calibration + bias + contrast
+# 5a. Dynamic Weight Curve math: true 1:1 Pixel linear vs HyperOS mipro auto-calibration
+pt_load_weight_curve "0" "pixel_native"
+PT_ROM_CURVE="aosp_linear"
+_p100=$(pt_calc_wght 100)
+_p400=$(pt_calc_wght 400)
+_p600=$(pt_calc_wght 600)
+_p700=$(pt_calc_wght 700)
+_p900=$(pt_calc_wght 900)
+if [ "$_p100" = "100" ] && [ "$_p400" = "400" ] && [ "$_p600" = "600" ] && [ "$_p700" = "700" ] && [ "$_p900" = "900" ]; then
+    pass "True 1:1 Pixel linear weights on aosp_linear + pixel_native (100/400/600/700/900)"
+else
+    fail "Unexpected Pixel linear values (100=$_p100 400=$_p400 600=$_p600 700=$_p700 900=$_p900)"
+fi
+
 pt_load_weight_curve "30" "pixel_native"
 PT_ROM_CURVE="hyperos_mipro"
 _w400=$(pt_calc_wght 400)
 _w700=$(pt_calc_wght 700)
 _w100=$(pt_calc_wght 100)
-if [ "$_w400" = "430" ] && [ "$_w700" = "625" ] && [ "$_w100" = "185" ]; then
-    pass "Dynamic curve computed HyperOS +30 bias + pixel_native cleanly (400->430, 700->625, 100->185)"
+if [ "$_w400" = "430" ] && [ "$_w700" = "680" ] && [ "$_w100" = "165" ]; then
+    pass "Dynamic curve computed HyperOS +30 bias + pixel_native cleanly (400->430, 700->680, 100->165)"
 else
     fail "Unexpected HyperOS dynamic curve values (400=$_w400 700=$_w700 100=$_w100)"
 fi
@@ -317,14 +332,14 @@ pt_load_weight_curve "-20" "soft"
 PT_ROM_CURVE="aosp_linear"
 _a400=$(pt_calc_wght 400)
 _a700=$(pt_calc_wght 700)
-if [ "$_a400" = "380" ] && [ "$_a700" = "600" ]; then
-    pass "Dynamic curve computed AOSP -20 bias + soft contrast cleanly (400->380, 700->600)"
+if [ "$_a400" = "380" ] && [ "$_a700" = "620" ]; then
+    pass "Dynamic curve computed AOSP -20 bias + soft contrast cleanly (400->380, 700->620)"
 else
     fail "Unexpected AOSP dynamic curve values (400=$_a400 700=$_a700)"
 fi
 
 # Reset curve to default for XML test
-pt_load_weight_curve "0" "balanced"
+pt_load_weight_curve "0" "pixel_native"
 cat > "$TMP_DIR/google_families.xml" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <familyset>
@@ -436,9 +451,9 @@ if [ -n "$_cxx" ]; then
             && grep -q '^watch_health=healthy$' "$WD_RUN/telemetry.prop" \
             && grep -q '^watch_recoveries=0$' "$WD_RUN/telemetry.prop" \
             && grep -q '^sync_count=1$' "$WD_RUN/telemetry.prop" \
-            && grep -q '^active_text_tracking_upm=-48$' "$WD_RUN/telemetry.prop" \
-            && grep -q '^active_display_tracking_upm=-26$' "$WD_RUN/telemetry.prop"; then
-            pass "pixeltype-watchd booted in epoll mode & emitted valid telemetry.prop (watch_health=healthy)"
+            && grep -q '^active_profile=pixel_classic$' "$WD_RUN/telemetry.prop" \
+            && grep -q '^active_rond=0$' "$WD_RUN/telemetry.prop"; then
+            pass "pixeltype-watchd booted in epoll mode & emitted valid telemetry.prop (watch_health=healthy, active_rond=0)"
         else
             fail "pixeltype-watchd initial telemetry.prop invalid or missing"
         fi
@@ -623,7 +638,26 @@ fi
 kill "$_decoy_pid" 2>/dev/null || true
 wait "$_decoy_pid" 2>/dev/null || true
 
-# 7d. Cross-language Weight Curve Parity (lib/font_xml.sh vs webroot/app.js) + Atomic Multi-Key Config Writer
+# 7d. True Slanted Italic opt-in passes pt_validate_font_xml on ROMs without stock italic slots
+TI_FONTS="$TMP_DIR/ti_fonts"
+mkdir -p "$TI_FONTS"
+for _mf in Roboto-Regular.ttf RobotoStatic-Regular.ttf RobotoFlex-Regular.ttf PixelType-GSFlex-Text-Italic.ttf PixelType-GSFlex-Display-Italic.ttf; do
+    printf 'mockfont' > "$TI_FONTS/$_mf"
+done
+PT_TRUE_ITALIC="1"
+pt_resolve_stock_slots "$TI_FONTS"
+if [ "$PT_STOCK_ITAL_AVAIL" = "0" ] \
+    && [ "$PT_SLOT_ITAL" = "PixelType-GSFlex-Text-Italic.ttf" ] \
+    && pt_patch_font_xml "$TMP_DIR/hyperos3_fallback.xml" "$TMP_DIR/ti_out.xml" "pixel_expressive" "$TI_FONTS" \
+    && grep -q 'style="italic">PixelType-GSFlex-Text-Italic\.ttf' "$TMP_DIR/ti_out.xml" \
+    && grep -q 'tag="ROND" stylevalue="50"' "$TMP_DIR/ti_out.xml"; then
+    pass "PT_TRUE_ITALIC=1 validated cleanly with ROND=50 on ROM without stock italic slots"
+else
+    fail "PT_TRUE_ITALIC=1 XML patching or validation failed"
+fi
+PT_TRUE_ITALIC="0"
+
+# 7e. Cross-language Weight Curve Parity (lib/font_xml.sh vs webroot/app.js) + Atomic Multi-Key Config Writer
 if command -v node >/dev/null 2>&1; then
     _parity_ok=1
     for _rc in hyperos_mipro aosp_linear; do
@@ -632,12 +666,12 @@ if command -v node >/dev/null 2>&1; then
                 PT_ROM_CURVE="$_rc"
                 pt_load_weight_curve "$_wb" "$_cm"
                 _sh_row=""
-                for _sl in 100 200 300 350 400 500 600 700 800 900 950; do
+                for _sl in 100 200 300 350 400 500 600 700 800 900; do
                     _sh_row="${_sh_row}$(pt_calc_wght "$_sl"),"
                 done
                 _js_row=$(node -e '
                     const app = require(process.argv[1]);
-                    const slots = [100,200,300,350,400,500,600,700,800,900,950];
+                    const slots = [100,200,300,350,400,500,600,700,800,900];
                     process.stdout.write(slots.map(s => app.calcWght(s, process.argv[2], Number(process.argv[3]), process.argv[4])).join(",") + ",");
                 ' "$REPO_ROOT/webroot/app.js" "$_rc" "$_wb" "$_cm")
                 if [ "$_sh_row" != "$_js_row" ]; then
@@ -649,7 +683,7 @@ if command -v node >/dev/null 2>&1; then
         done
     done
     if [ "$_parity_ok" = "1" ]; then
-        pass "100% Weight Curve parity between lib/font_xml.sh and webroot/app.js (36 combinations x 11 slots)"
+        pass "100% Weight Curve parity between lib/font_xml.sh and webroot/app.js (36 combinations x 10 slots)"
     fi
 
     # Verify buildWriteConfCommand atomic multi-key write & injection rejection
